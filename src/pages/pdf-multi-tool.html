@@ -93,6 +93,159 @@
       body.dragging {
         overflow: hidden;
       }
+
+      /* PDF 多功能工具栏：主动作独立成行，批量操作按任务分组，避免按钮
+       * 在窄屏下和分隔线一起散落到不同换行行。材质沿用工作台玻璃 token，
+       * 内层只负责布局，不再叠加第二块实色卡片。 */
+      .multi-toolbar-frame {
+        padding: 0.625rem clamp(0.75rem, 2vw, 1.25rem) 0.75rem;
+        background: color-mix(in srgb, var(--glass-bg-strong) 88%, transparent);
+        border-block: 1px solid var(--glass-border);
+        box-shadow: inset 0 1px 0 var(--glass-highlight);
+      }
+
+      .multi-toolbar-main {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding-bottom: 0.625rem;
+        border-bottom: 1px solid
+          color-mix(in srgb, var(--glass-border) 75%, transparent);
+      }
+
+      .multi-toolbar-primary,
+      .multi-toolbar-output,
+      .multi-toolbar-group-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+      }
+
+      .multi-toolbar-output {
+        margin-inline-start: auto;
+      }
+
+      .multi-toolbar-groups {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 0.5rem 0.75rem;
+        padding-top: 0.625rem;
+      }
+
+      .multi-toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.25rem;
+        padding-inline-start: 0.75rem;
+        border-inline-start: 1px solid var(--glass-border);
+      }
+
+      .multi-toolbar-group:first-child {
+        padding-inline-start: 0;
+        border-inline-start: 0;
+      }
+
+      .multi-toolbar-group-label {
+        flex: 0 0 auto;
+        color: var(--color-text-secondary);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+
+      .multi-toolbar-frame :is(.ui-button-secondary, .btn-gradient) {
+        box-shadow: none;
+      }
+
+      .multi-toolbar-frame .ui-button-secondary {
+        background: color-mix(
+          in srgb,
+          var(--color-surface-raised) 62%,
+          transparent
+        );
+      }
+
+      .multi-toolbar-frame .ui-button-secondary:hover:not(:disabled) {
+        background: var(--color-surface-raised);
+      }
+
+      @media (max-width: 767px) {
+        .multi-toolbar-frame {
+          padding: 0.625rem 0.75rem 0.75rem;
+        }
+
+        .multi-toolbar-main {
+          justify-content: space-between;
+        }
+
+        .multi-toolbar-primary,
+        .multi-toolbar-output {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+
+        .multi-toolbar-output {
+          justify-content: flex-end;
+          margin-inline-start: 0;
+        }
+
+        .multi-toolbar-main .ui-button-sm {
+          min-width: 2.5rem;
+        }
+
+        .multi-toolbar-groups {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.5rem;
+        }
+
+        .multi-toolbar-group,
+        .multi-toolbar-group:first-child {
+          min-width: 0;
+          min-height: 0;
+          padding: 0.5rem;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 0.375rem;
+          border: 1px solid var(--glass-border);
+          border-radius: 0.625rem;
+          background: color-mix(
+            in srgb,
+            var(--color-surface-raised) 28%,
+            transparent
+          );
+        }
+
+        .multi-toolbar-group-actions {
+          width: 100%;
+        }
+
+        .multi-toolbar-group-actions > button {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+      }
+
+      @media (max-width: 380px) {
+        .multi-toolbar-main {
+          flex-wrap: wrap;
+        }
+
+        .multi-toolbar-primary,
+        .multi-toolbar-output {
+          flex-basis: 100%;
+          justify-content: stretch;
+        }
+
+        .multi-toolbar-primary > button,
+        .multi-toolbar-output > button {
+          flex: 1 1 0;
+        }
+      }
     </style>
 
     <!-- Web App Manifest -->
@@ -133,235 +286,262 @@
     <!-- Main Container -->
     <div class="flex flex-col flex-1 overflow-hidden relative">
       <!-- Toolbar -->
-      <div
-        class="ui-bg-surface border-b ui-border-subtle p-2 sm:p-3 toolbar-container flex-none z-20"
-      >
-        <div
-          class="ui-tool-toolbar flex flex-wrap items-center justify-center sm:justify-start gap-2 ui-bg-canvas p-2 sm:p-3 rounded-lg w-full"
-        >
-          <!-- Upload -->
-          <button
-            id="upload-pdfs-btn"
-            class="btn-gradient ui-tool-primary ui-button-sm"
-            title="Upload PDFs"
-            data-i18n-title="multiTool.uploadPdfs"
-          >
-            <i data-lucide="upload" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden sm:inline" data-i18n="multiTool.uploadPdfs"
-              >Upload PDFs</span
+      <div class="multi-toolbar-frame toolbar-container flex-none z-20">
+        <div class="multi-toolbar-main">
+          <div class="multi-toolbar-primary" role="group">
+            <!-- Upload -->
+            <button
+              id="upload-pdfs-btn"
+              class="btn-gradient ui-tool-primary ui-button-sm"
+              title="Upload PDFs"
+              data-i18n-title="multiTool.uploadPdfs"
             >
-            <span class="sm:hidden" data-i18n="multiTool.upload">Upload</span>
-          </button>
+              <i data-lucide="upload" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+              <span class="hidden sm:inline" data-i18n="multiTool.uploadPdfs"
+                >Upload PDFs</span
+              >
+              <span class="sm:hidden" data-i18n="multiTool.upload">Upload</span>
+            </button>
 
-          <div class="border-l ui-border h-5 sm:h-6 mx-1"></div>
-
-          <!-- Add Blank -->
-          <button
-            id="add-blank-page-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Add Blank Page"
-            data-i18n-title="multiTool.addBlankPage"
-          >
-            <i data-lucide="file-plus" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden sm:inline" data-i18n="multiTool.addBlankPage"
-              >Add Blank Page</span
+            <!-- Add Blank -->
+            <button
+              id="add-blank-page-btn"
+              class="ui-button-secondary sm:gap-2 ui-button-sm"
+              title="Add Blank Page"
+              data-i18n-title="multiTool.addBlankPage"
             >
-          </button>
+              <i data-lucide="file-plus" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+              <span class="hidden sm:inline" data-i18n="multiTool.addBlankPage"
+                >Add Blank Page</span
+              >
+            </button>
+          </div>
 
-          <div class="border-l ui-border h-5 sm:h-6 mx-1"></div>
-          <span
-            class="ui-text-secondary text-xs sm:text-sm md:inline"
-            data-i18n="multiTool.edit"
-            >Edit:</span
-          >
-
-          <!-- Undo / Redo / Reset -->
-          <button
-            id="undo-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Undo"
-            data-i18n-title="multiTool.undo"
-          >
-            <i data-lucide="undo-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden lg:inline" data-i18n="multiTool.undo"
-              >Undo</span
+          <div class="multi-toolbar-output" role="group">
+            <!-- Download -->
+            <button
+              id="bulk-download-btn"
+              class="ui-button-secondary sm:gap-2 ui-button-sm"
+              title="Download Selected"
+              data-i18n-title="multiTool.downloadSelected"
             >
-          </button>
+              <i data-lucide="download" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+              <span
+                class="hidden xl:inline"
+                data-i18n="multiTool.downloadSelected"
+                >Download Selected</span
+              >
+            </button>
 
-          <button
-            id="redo-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Redo"
-            data-i18n-title="multiTool.redo"
-          >
-            <i data-lucide="redo-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden lg:inline" data-i18n="multiTool.redo"
-              >Redo</span
+            <button
+              id="export-pdf-btn"
+              class="btn-gradient ui-tool-primary ui-button-sm"
+              title="Export PDF"
+              data-i18n-title="multiTool.exportPdf"
             >
-          </button>
+              <i data-lucide="download" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+              <span class="hidden xl:inline" data-i18n="multiTool.exportPdf"
+                >Export PDF</span
+              >
+            </button>
+          </div>
+        </div>
 
-          <button
-            id="reset-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Reset"
-            data-i18n-title="multiTool.reset"
+        <div class="multi-toolbar-groups">
+          <section
+            class="multi-toolbar-group"
+            role="group"
+            aria-labelledby="multi-tool-edit-label"
           >
-            <i data-lucide="refresh-ccw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden lg:inline" data-i18n="multiTool.reset"
-              >Reset</span
-            >
-          </button>
-
-          <div class="border-l ui-border h-5 sm:h-6 mx-1"></div>
-
-          <!-- Selection -->
-          <span
-            class="ui-text-secondary text-xs sm:text-sm md:inline"
-            data-i18n="multiTool.selection"
-            >Selection:</span
-          >
-
-          <button
-            id="select-all-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Select All"
-            data-i18n-title="multiTool.selectAll"
-          >
-            <i data-lucide="check-square" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden lg:inline" data-i18n="multiTool.selectAll"
-              >Select All</span
-            >
-          </button>
-
-          <button
-            id="deselect-all-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Deselect All"
-            data-i18n-title="multiTool.deselectAll"
-          >
-            <i data-lucide="square" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden lg:inline" data-i18n="multiTool.deselectAll"
-              >Deselect All</span
-            >
-          </button>
-
-          <div class="border-l ui-border h-5 sm:h-6 mx-1"></div>
-
-          <!-- Rotate -->
-          <span
-            class="ui-text-secondary text-xs sm:text-sm md:inline"
-            data-i18n="multiTool.rotate"
-            >Rotate:</span
-          >
-          <button
-            id="bulk-rotate-left-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Left"
-            data-i18n-title="multiTool.rotateLeft"
-          >
-            <i data-lucide="rotate-ccw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden xl:inline" data-i18n="multiTool.rotateLeft"
-              >Left</span
-            >
-          </button>
-
-          <button
-            id="bulk-rotate-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Right"
-            data-i18n-title="multiTool.rotateRight"
-          >
-            <i data-lucide="rotate-cw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden xl:inline" data-i18n="multiTool.rotateRight"
-              >Right</span
-            >
-          </button>
-
-          <div class="border-l ui-border h-5 sm:h-6 mx-1"></div>
-          <span
-            class="ui-text-secondary text-xs sm:text-sm md:inline"
-            data-i18n="multiTool.transform"
-            >Transform:</span
-          >
-
-          <!-- Duplicate / Split -->
-          <button
-            id="bulk-duplicate-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Duplicate"
-            data-i18n-title="multiTool.duplicate"
-          >
-            <i data-lucide="copy" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden xl:inline" data-i18n="multiTool.duplicate"
-              >Duplicate</span
-            >
-          </button>
-
-          <button
-            id="bulk-split-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Split"
-            data-i18n-title="multiTool.split"
-          >
-            <i data-lucide="scissors" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden xl:inline" data-i18n="multiTool.split"
-              >Split</span
-            >
-          </button>
-
-          <div class="border-l ui-border h-5 sm:h-6 mx-1"></div>
-          <span
-            class="ui-text-secondary text-xs sm:text-sm md:inline"
-            data-i18n="multiTool.clear"
-            >Clear:</span
-          >
-
-          <!-- Delete -->
-          <button
-            id="bulk-delete-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Delete"
-            data-i18n-title="multiTool.delete"
-          >
-            <i data-lucide="trash-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden xl:inline" data-i18n="multiTool.delete"
-              >Delete</span
-            >
-          </button>
-
-          <div class="border-l ui-border h-5 sm:h-6 mx-1"></div>
-
-          <!-- Download -->
-          <span
-            class="ui-text-secondary text-xs sm:text-sm md:inline"
-            data-i18n="multiTool.download"
-            >Download:</span
-          >
-          <button
-            id="bulk-download-btn"
-            class="ui-button-secondary sm:gap-2 ui-button-sm"
-            title="Download Selected"
-            data-i18n-title="multiTool.downloadSelected"
-          >
-            <i data-lucide="download" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span
-              class="hidden xl:inline"
-              data-i18n="multiTool.downloadSelected"
-              >Download Selected</span
+              id="multi-tool-edit-label"
+              class="multi-toolbar-group-label"
+              data-i18n="multiTool.edit"
+              >Edit</span
             >
-          </button>
+            <div class="multi-toolbar-group-actions">
+              <!-- Undo / Redo / Reset -->
+              <button
+                id="undo-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Undo"
+                data-i18n-title="multiTool.undo"
+              >
+                <i data-lucide="undo-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden lg:inline" data-i18n="multiTool.undo"
+                  >Undo</span
+                >
+              </button>
 
-          <button
-            id="export-pdf-btn"
-            class="btn-gradient ui-tool-primary ui-button-sm"
-            title="Export PDF"
-            data-i18n-title="multiTool.exportPdf"
+              <button
+                id="redo-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Redo"
+                data-i18n-title="multiTool.redo"
+              >
+                <i data-lucide="redo-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden lg:inline" data-i18n="multiTool.redo"
+                  >Redo</span
+                >
+              </button>
+
+              <button
+                id="reset-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Reset"
+                data-i18n-title="multiTool.reset"
+              >
+                <i data-lucide="refresh-ccw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden lg:inline" data-i18n="multiTool.reset"
+                  >Reset</span
+                >
+              </button>
+            </div>
+          </section>
+
+          <section
+            class="multi-toolbar-group"
+            role="group"
+            aria-labelledby="multi-tool-selection-label"
           >
-            <i data-lucide="download" class="w-3 h-3 sm:w-4 sm:h-4"></i>
-            <span class="hidden xl:inline" data-i18n="multiTool.exportPdf"
-              >Export PDF</span
+            <span
+              id="multi-tool-selection-label"
+              class="multi-toolbar-group-label"
+              data-i18n="multiTool.selection"
+              >Selection</span
             >
-          </button>
+            <div class="multi-toolbar-group-actions">
+              <!-- Selection -->
+              <button
+                id="select-all-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Select All"
+                data-i18n-title="multiTool.selectAll"
+              >
+                <i data-lucide="check-square" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden lg:inline" data-i18n="multiTool.selectAll"
+                  >Select All</span
+                >
+              </button>
+
+              <button
+                id="deselect-all-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Deselect All"
+                data-i18n-title="multiTool.deselectAll"
+              >
+                <i data-lucide="square" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden lg:inline" data-i18n="multiTool.deselectAll"
+                  >Deselect All</span
+                >
+              </button>
+            </div>
+          </section>
+
+          <section
+            class="multi-toolbar-group"
+            role="group"
+            aria-labelledby="multi-tool-rotate-label"
+          >
+            <span
+              id="multi-tool-rotate-label"
+              class="multi-toolbar-group-label"
+              data-i18n="multiTool.rotate"
+              >Rotate</span
+            >
+            <div class="multi-toolbar-group-actions">
+              <!-- Rotate -->
+              <button
+                id="bulk-rotate-left-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Left"
+                data-i18n-title="multiTool.rotateLeft"
+              >
+                <i data-lucide="rotate-ccw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden xl:inline" data-i18n="multiTool.rotateLeft"
+                  >Left</span
+                >
+              </button>
+
+              <button
+                id="bulk-rotate-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Right"
+                data-i18n-title="multiTool.rotateRight"
+              >
+                <i data-lucide="rotate-cw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden xl:inline" data-i18n="multiTool.rotateRight"
+                  >Right</span
+                >
+              </button>
+            </div>
+          </section>
+
+          <section
+            class="multi-toolbar-group"
+            role="group"
+            aria-labelledby="multi-tool-transform-label"
+          >
+            <span
+              id="multi-tool-transform-label"
+              class="multi-toolbar-group-label"
+              data-i18n="multiTool.transform"
+              >Transform</span
+            >
+            <div class="multi-toolbar-group-actions">
+              <!-- Duplicate / Split -->
+              <button
+                id="bulk-duplicate-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Duplicate"
+                data-i18n-title="multiTool.duplicate"
+              >
+                <i data-lucide="copy" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden xl:inline" data-i18n="multiTool.duplicate"
+                  >Duplicate</span
+                >
+              </button>
+
+              <button
+                id="bulk-split-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Split"
+                data-i18n-title="multiTool.split"
+              >
+                <i data-lucide="scissors" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden xl:inline" data-i18n="multiTool.split"
+                  >Split</span
+                >
+              </button>
+            </div>
+          </section>
+
+          <section
+            class="multi-toolbar-group"
+            role="group"
+            aria-labelledby="multi-tool-clear-label"
+          >
+            <span
+              id="multi-tool-clear-label"
+              class="multi-toolbar-group-label"
+              data-i18n="multiTool.clear"
+              >Clear</span
+            >
+            <div class="multi-toolbar-group-actions">
+              <!-- Delete -->
+              <button
+                id="bulk-delete-btn"
+                class="ui-button-secondary sm:gap-2 ui-button-sm"
+                title="Delete"
+                data-i18n-title="multiTool.delete"
+              >
+                <i data-lucide="trash-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                <span class="hidden xl:inline" data-i18n="multiTool.delete"
+                  >Delete</span
+                >
+              </button>
+            </div>
+          </section>
         </div>
       </div>
 

@@ -32,35 +32,37 @@ export interface WorkflowEditor {
 }
 
 const categoryColors: Record<string, string> = {
-  Input: '#60a5fa',
-  'Edit & Annotate': '#a5b4fc',
-  'Organize & Manage': '#c4b5fd',
-  'Optimize & Repair': '#fcd34d',
-  'Secure PDF': '#fda4af',
-  Output: '#5eead4',
+  Input: 'var(--wf-category-input)',
+  'Edit & Annotate': 'var(--wf-category-edit)',
+  'Organize & Manage': 'var(--wf-category-organize)',
+  'Optimize & Repair': 'var(--wf-category-optimize)',
+  'Secure PDF': 'var(--wf-category-secure)',
+  Output: 'var(--wf-category-output)',
 };
 
 function getStatusInfo(status: string, connected: boolean) {
   if (status === 'running')
     return {
-      color: '#eab308',
+      color: 'var(--color-status-warning-text)',
       label: translate('common.workflow.status.running', 'Running...'),
       animate: true,
     };
   if (status === 'completed')
     return {
-      color: '#22c55e',
+      color: 'var(--color-status-success-text)',
       label: translate('common.workflow.status.complete', 'Complete'),
       animate: false,
     };
   if (status === 'error')
     return {
-      color: '#ef4444',
+      color: 'var(--tool-danger-ink)',
       label: translate('common.workflow.status.failed', 'Failed'),
       animate: false,
     };
   return {
-    color: connected ? '#22c55e' : '#6b7280',
+    color: connected
+      ? 'var(--color-status-success-text)'
+      : 'var(--color-text-secondary)',
     label: connected
       ? translate('common.workflow.status.connected', 'Connected')
       : translate('common.workflow.status.notConnected', 'Not connected'),
@@ -86,7 +88,8 @@ class WorkflowNodeElement extends LitElement {
     const node = this.data;
     const inputs = Object.entries(node.inputs || {});
     const outputs = Object.entries(node.outputs || {});
-    const color = categoryColors[node.category] || '#6b7280';
+    const color =
+      categoryColors[node.category] || 'var(--color-text-secondary)';
     const emitFn = this.emit;
 
     return html`
@@ -126,7 +129,7 @@ class WorkflowNodeElement extends LitElement {
           : null}
         <div
           style="
-          background: #1f2937; border: 1px solid #374151;
+          background: var(--color-surface); border: 1px solid var(--glass-border);
           border-radius: 12px; width: 100%; overflow: hidden;
         "
         >
@@ -137,7 +140,7 @@ class WorkflowNodeElement extends LitElement {
               data-wf="bar"
               style="
               height: 100%; width: 100%;
-              background: #6b7280; opacity: 0.25;
+              background: var(--color-text-secondary); opacity: 0.25;
             "
             ></div>
           </div>
@@ -147,12 +150,12 @@ class WorkflowNodeElement extends LitElement {
             <span
               data-wf="dot"
               style="
-              width: 7px; height: 7px; border-radius: 50%; background: #6b7280; flex-shrink: 0;
+              width: 7px; height: 7px; border-radius: 50%; background: var(--color-text-secondary); flex-shrink: 0;
             "
             ></span>
             <span
               data-wf="label"
-              style="font-size: 12px; color: #6b7280; font-weight: 500; flex: 1;"
+              style="font-size: 12px; color: var(--color-text-secondary); font-weight: 500; flex: 1;"
               >${translate(
                 'common.workflow.status.notConnected',
                 'Not connected'
@@ -160,6 +163,7 @@ class WorkflowNodeElement extends LitElement {
             >
             <button
               type="button"
+              class="wf-node-delete"
               data-wf-delete="${node.id}"
               aria-label="${translate(
                 'workbench.workflowEditor.deleteNode',
@@ -167,8 +171,8 @@ class WorkflowNodeElement extends LitElement {
               )}"
               style="
               cursor: pointer; display: flex; align-items: center; justify-content: center;
-              width: 18px; height: 18px; border-radius: 4px;
-              color: #6b7280; transition: all 0.15s;
+              width: 24px; height: 24px; border-radius: 6px;
+              color: var(--color-text-secondary);
               background: none; border: none; padding: 0;
             "
             >
@@ -187,7 +191,9 @@ class WorkflowNodeElement extends LitElement {
               </svg>
             </button>
           </div>
-          <div style="height: 1px; background: #374151; margin: 0 14px;"></div>
+          <div
+            style="height: 1px; background: var(--glass-border); margin: 0 14px;"
+          ></div>
           <div
             style="padding: 10px 14px 12px; display: flex; align-items: flex-start; gap: 10px;"
           >
@@ -197,12 +203,12 @@ class WorkflowNodeElement extends LitElement {
             ></i>
             <div style="flex: 1; min-width: 0;">
               <div
-                style="font-size: 13px; font-weight: 600; color: #f3f4f6; line-height: 1.3;"
+                style="font-size: 13px; font-weight: 600; color: var(--color-text-primary); line-height: 1.3;"
               >
                 ${node.label}
               </div>
               <div
-                style="font-size: 12px; color: #9ca3af; margin-top: 2px; line-height: 1.3;"
+                style="font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; line-height: 1.3;"
               >
                 ${node.description}
               </div>
@@ -271,7 +277,7 @@ export function updateNodeDisplay(
   if (bar) {
     bar.className = st.animate ? 'wf-bar-slide' : '';
     bar.style.background = st.animate
-      ? `linear-gradient(90deg, #1f2937 0%, ${st.color} 50%, #1f2937 100%)`
+      ? `linear-gradient(90deg, var(--color-surface) 0%, ${st.color} 50%, var(--color-surface) 100%)`
       : st.color;
     bar.style.opacity =
       status === 'idle' && !connected
@@ -319,7 +325,7 @@ export async function createWorkflowEditor(
             return html`<div
               style="
             width: 14px; height: 14px; border-radius: 50%;
-            background: #6366f1; border: 2px solid #1f2937;
+            background: #6366f1; border: 2px solid var(--color-surface);
             box-shadow: 0 0 0 1px #6366f1; cursor: crosshair;
           "
             ></div>`;
@@ -400,8 +406,9 @@ export async function createWorkflowEditor(
       '[data-wf-delete]'
     );
     if (!target) return;
-    target.style.color = '#f87171';
-    target.style.background = 'rgba(248,113,113,0.1)';
+    target.style.color = 'var(--color-status-danger-text)';
+    target.style.background =
+      'color-mix(in srgb, var(--color-status-danger-text) 12%, transparent)';
   };
 
   const onMouseLeave = (e: Event) => {
@@ -409,7 +416,7 @@ export async function createWorkflowEditor(
       '[data-wf-delete]'
     );
     if (!target) return;
-    target.style.color = '#6b7280';
+    target.style.color = 'var(--color-text-secondary)';
     target.style.background = 'transparent';
   };
 

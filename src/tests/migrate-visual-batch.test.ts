@@ -187,6 +187,20 @@ describe('migrate', () => {
     expect(out).toContain('<body class="phase2-tool-page antialiased');
   });
 
+  it('上传面板包裹真实拖放区时不再给外层注入 ui-drop-zone', () => {
+    const html =
+      '<div id="upload-area" class="ui-panel ui-tool-panel">' +
+      '<div id="dropZone" class="ui-panel ui-drop-zone"></div></div>';
+    expect(migrate(html, true, { toolPage: true })).toBe(html);
+  });
+
+  it('尚未标记组件角色的旧上传区域仍迁移为拖放区', () => {
+    const html = '<div id="upload-area" class="p-4"></div>';
+    expect(migrate(html, true, { toolPage: true })).toBe(
+      '<div id="upload-area" class="ui-panel ui-drop-zone p-4"></div>'
+    );
+  });
+
   // 回归（ADR 0005 按钮四档体系）：注入规则不得给已收敛的新体系角色类
   // 再叠旧类——btn-gradient 独立成主按钮档、ui-segment-btn 为分段控件段钮
   // （激活态由 JS 切 ui-bg-* 工具类）、ui-button-ghost 为幽灵/图标档。

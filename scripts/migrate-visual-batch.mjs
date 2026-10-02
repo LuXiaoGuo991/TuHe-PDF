@@ -393,8 +393,9 @@ export function migrate(content, isHtml, { toolPage = false } = {}) {
       /<button(\s[^>]*?)class="(?![^"]*\b(?:ui-button-|btn-gradient|ui-segment-btn)\b)([^"]*)"/g,
       '<button$1class="ui-button-secondary $2"'
     );
+    // ui-tool-panel 是上传区的外层面板，真实拖放区已由内部组件承担。
     next = next.replace(
-      /id="([^"]*(?:drop-zone|upload-area|upload-zone)[^"]*)"\s+class="(?![^"]*\bui-drop-zone\b)/g,
+      /id="([^"]*(?:drop-zone|upload-area|upload-zone)[^"]*)"\s+class="(?![^"]*\b(?:ui-drop-zone|ui-tool-panel)\b)/g,
       'id="$1" class="ui-panel ui-drop-zone '
     );
   }

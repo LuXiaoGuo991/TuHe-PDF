@@ -3545,6 +3545,11 @@ body.phase2-tool-page .ui-tool-shell {
   align-items: center;
 }
 
+/* 工作台标签与工具主体之间保持紧凑的上下关系；独立访问工具页继续保留原留白。 */
+body.phase2-tool-page.embedded-tool .ui-tool-shell {
+  padding-top: 0.75rem;
+}
+
 body.phase2-tool-page .ui-tool-panel,
 body.phase2-tool-page #tool-uploader.ui-tool-panel {
   padding: 1.75rem;
