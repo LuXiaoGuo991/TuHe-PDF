@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
 import i18next from 'i18next';
@@ -23,6 +24,10 @@ const state: ValidateSignatureState = {
   trustedCertFile: null,
   trustedCert: null,
 };
+
+registerToolTask(
+  () => state.pdfFile !== null || state.trustedCertFile !== null
+);
 
 function getElement<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;

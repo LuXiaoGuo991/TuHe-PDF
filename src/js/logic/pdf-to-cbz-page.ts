@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 const translate = (
   key: string,
   fallback: string,
@@ -34,6 +35,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 let files: File[] = [];
+
+registerToolTask(() => files.length > 0);
 
 function getOptions(): CbzOptions {
   const formatInput = document.getElementById(

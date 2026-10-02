@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import JSZip from 'jszip';
 import {
   downloadFile,
@@ -17,6 +18,8 @@ const worker = new Worker(
 );
 
 let selectedFiles: File[] = [];
+
+registerToolTask(() => selectedFiles.length > 0);
 
 let jsonFilesInput!: HTMLInputElement;
 let convertBtn!: HTMLButtonElement;

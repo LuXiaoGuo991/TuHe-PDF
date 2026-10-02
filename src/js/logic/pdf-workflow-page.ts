@@ -1,5 +1,5 @@
 import { showAlert } from '@/js/ui.js';
-import { t } from '../i18n/i18n';
+import { initI18n, t } from '../i18n/i18n';
 
 const translate = (
   key: string,
@@ -57,10 +57,13 @@ import { getAvailableTesseractLanguageEntries } from '@/js/utils/tesseract-langu
 import { getTesseractLanguageName } from '@/js/config/tesseract-languages.js';
 import { isToolDisabled } from '@/js/utils/disabled-tools.js';
 import { IMAGE_ACCEPT } from '@/js/utils/image-input-utils.js';
+import { registerToolTask } from '@/js/utils/tool-task-state.js';
 
 let workflowEditor: WorkflowEditor | null = null;
 let selectedNodeId: string | null = null;
 let deleteNodeHandler: EventListener | null = null;
+
+registerToolTask(() => (workflowEditor?.editor.getNodes().length ?? 0) > 0);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);
@@ -72,6 +75,7 @@ async function initializePage() {
   const container = document.getElementById('rete-container');
   if (!container) return;
 
+  await initI18n();
   workflowEditor = await createWorkflowEditor(container);
   const { editor, area, engine } = workflowEditor;
 

@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 const translate = (
   key: string,
   fallback: string,
@@ -25,6 +26,8 @@ const pageState: OcrState = {
   file: null,
   searchablePdfBytes: null,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 const whitelistPresets: Record<string, string> = {
   alphanumeric:

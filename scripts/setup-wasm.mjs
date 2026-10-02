@@ -1,12 +1,57 @@
 import { createHash } from 'node:crypto';
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { createGzip } from 'node:zlib';
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..'
 );
+
+const ocrAssets = JSON.parse(
+  await readFile(path.join(repoRoot, 'src/js/config/ocr-assets.json'), 'utf8')
+);
+const coreFiles = {
+  'tesseract-core-lstm.js':
+    '6510efc4e8b45c5465df30679b9911ffe0071cd2ee982fa064e6f5136ef2de85',
+  'tesseract-core-lstm.wasm':
+    '66b17df6e20c5329a17ffa9c202a47eaa3e32500b253d4c7f38e7f2bc01457c3',
+  'tesseract-core-lstm.wasm.js':
+    'eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680',
+  'tesseract-core-relaxedsimd-lstm.js':
+    'a37ac78b707e8d5d3d2e532cc3c4e69b04d127ea44a608f1e7de17640402aa5c',
+  'tesseract-core-relaxedsimd-lstm.wasm':
+    '7985c92d4c64e7267d24cadffe1b2a1da6bf8aa55fdcaf953fe94fe122a24545',
+  'tesseract-core-relaxedsimd-lstm.wasm.js':
+    '861a536cf9ef8e63cb644d57bab39c388f37f7d6b6f60024b741c5f6b39a59b3',
+  'tesseract-core-relaxedsimd.js':
+    '716be037611f21b568347421f582f1e1a6456b6d5c3a7c2406c8a2a6c0136427',
+  'tesseract-core-relaxedsimd.wasm':
+    '45f8c9b516df326b6ae6b493ed3a6289df5cbd10490e7b6ff8bf5b12ea42d1da',
+  'tesseract-core-relaxedsimd.wasm.js':
+    '843074aa5bad1cc6421b74a86201768ced9f244795e4d81435435a61a40ce535',
+  'tesseract-core-simd-lstm.js':
+    'e48e2f02ddae3716c8dd24bf41cd290d4efa96892d689cdc4013c2545d63f469',
+  'tesseract-core-simd-lstm.wasm':
+    '34e8d50cac216427d86bf397d610fdd9f49492539bbcdfbfccc4eda20c810bea',
+  'tesseract-core-simd-lstm.wasm.js':
+    'c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38',
+  'tesseract-core-simd.js':
+    'da428fd7989ba749855ea16718a83b23e7ce04016fe31866ad2735813efc7133',
+  'tesseract-core-simd.wasm':
+    '7d237a13edfeb0fa2f104744fccde0a00e0c076c3e23b7a8fc7af75ec9af2c3e',
+  'tesseract-core-simd.wasm.js':
+    '6b61ef4e911b5cf57e656bbfe983d6e2b3711a02dd164154ddda064566e8e09d',
+  'tesseract-core.js':
+    'a824c1b99a19e122d87e4467fe16aabb56c495d6cc9a08bc58cb8a7342636b43',
+  'tesseract-core.wasm':
+    'c7f5ace62ac0ad065e71e9c6725f1d7cdf82e7eda8fba532cbb9563964da7098',
+  'tesseract-core.wasm.js':
+    '0bc6ce3e5fbbd0cd89706cf2fd70960e3372f4f01ee24265b26990808aaeb286',
+};
 
 const packages = [
   {
@@ -72,6 +117,63 @@ const packages = [
         '20c488fe4c58cf0c680434192fe8f6eda2f59ffc3ee4d6f2c5de961c066c54d1',
     },
   },
+  {
+    name: 'tesseract.js@7.0.0',
+    sourceRoot: 'node_modules/tesseract.js',
+    targetRoot: 'public/wasm/tesseract',
+    copies: [['dist/worker.min.js', 'worker.min.js']],
+    files: {
+      'worker.min.js':
+        '576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d',
+    },
+  },
+  {
+    name: 'tesseract.js-core@7.0.0',
+    sourceRoot: 'node_modules/tesseract.js-core',
+    targetRoot: 'public/wasm/tesseract/core',
+    copies: Object.keys(coreFiles).map((file) => [file, file]),
+    files: coreFiles,
+  },
+  {
+    name: `@tesseract.js-data/*@${ocrAssets.languagePackageVersion}`,
+    sourceRoot: 'node_modules/@tesseract.js-data',
+    targetRoot: 'public/wasm/tesseract/lang',
+    copies: Object.keys(ocrAssets.languages).map((lang) => [
+      `${lang}/${ocrAssets.dataDirectory}/${lang}.traineddata.gz`,
+      `${lang}.traineddata.gz`,
+    ]),
+    files: Object.fromEntries(
+      Object.entries(ocrAssets.languages).map(([lang, hash]) => [
+        `${lang}.traineddata.gz`,
+        hash,
+      ])
+    ),
+  },
+  {
+    name: '@matbee/libreoffice-converter@2.6.0',
+    sourceRoot: 'node_modules/@matbee/libreoffice-converter',
+    targetRoot: 'public/libreoffice-wasm',
+    copies: [
+      ['wasm/soffice.js', 'soffice.js'],
+      ['wasm/soffice.worker.js', 'soffice.worker.js'],
+      ['wasm/soffice.wasm', 'soffice.wasm'],
+      ['wasm/soffice.data', 'soffice.data'],
+      ['dist/browser.worker.global.js', 'browser.worker.global.js'],
+    ],
+    files: {
+      'soffice.js':
+        'b67acadcb30171e6ec018754fcbe5b527443a3ef1c84f352e29aecff6d210e43',
+      'soffice.worker.js':
+        '458bc142e7f837baf44a2d186a0b65b0a11ece760e5dab79ebca2789c9feeef5',
+      'soffice.wasm':
+        'ea3d8f3b69bd1e586a8ea973e0dfa61c758612fcc529dc94ac2e30519f8b4f7b',
+      'soffice.data':
+        '8f4e98aa67e108e161cecc7906d7ac0dd3941ef9347f999c3b9dbc049f165020',
+      'browser.worker.global.js':
+        'ae38107967ee690140f0e64d228e0947bb46a4e1d0385484b172f0844ad051c9',
+    },
+    gzip: ['soffice.wasm', 'soffice.data'],
+  },
 ];
 
 const absolute = (relativePath) => path.join(repoRoot, relativePath);
@@ -122,6 +224,17 @@ for (const pkg of packages) {
         `${pkg.name} 校验失败：${path.relative(repoRoot, targetPath)}\n期望 ${expectedHash}\n实际 ${actualHash}`
       );
     }
+  }
+
+  // Verify the pinned upstream bytes before creating compressed browser assets.
+  for (const relativePath of pkg.gzip || []) {
+    const filePath = path.join(targetRoot, relativePath);
+    await pipeline(
+      createReadStream(filePath),
+      createGzip({ level: 9 }),
+      createWriteStream(`${filePath}.gz`)
+    );
+    await rm(filePath);
   }
 
   console.log(

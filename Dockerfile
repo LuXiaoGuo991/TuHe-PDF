@@ -26,7 +26,7 @@ RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi;
     npm ci
 COPY . .
 
-# Build without type checking (vite build only)
+# Prepare pinned local engines, then run the complete production build.
 # Pass SIMPLE_MODE environment variable if provided
 ARG SIMPLE_MODE=false
 ENV SIMPLE_MODE=$SIMPLE_MODE
@@ -64,7 +64,7 @@ ENV SITE_URL=$SITE_URL
 
 ENV NODE_OPTIONS="--max-old-space-size=3072"
 
-RUN npm run build
+RUN npm run setup:wasm && npm run build
 
 # Production stage
 FROM ${NGINX_IMAGE}

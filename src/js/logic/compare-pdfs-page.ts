@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showLoader, hideLoader, showAlert } from '../ui.ts';
 import { t } from '../i18n/i18n';
 
@@ -65,6 +66,10 @@ const pageState: CompareState = {
   ocrLanguage: 'eng',
   zoomLevel: 1.0,
 };
+
+registerToolTask(
+  () => pageState.pdfDoc1 !== null || pageState.pdfDoc2 !== null
+);
 
 const caches: CompareCaches = {
   pageModelCache: new LRUCache(COMPARE_CACHE_MAX_SIZE),

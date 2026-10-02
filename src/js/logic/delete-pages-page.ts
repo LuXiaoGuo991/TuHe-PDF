@@ -20,6 +20,7 @@ import { deletePdfPages } from '../utils/pdf-operations.js';
 import * as pdfjsLib from 'pdfjs-dist';
 import { DeletePagesState } from '@/types';
 import { loadPdfDocument } from '../utils/load-pdf-document.js';
+import { registerToolTask } from '../utils/tool-task-state.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   'pdfjs-dist/build/pdf.worker.min.mjs',
@@ -33,6 +34,8 @@ const deleteState: DeletePagesState = {
   totalPages: 0,
   pagesToDelete: new Set(),
 };
+
+registerToolTask(() => deleteState.file !== null);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);
@@ -214,6 +217,7 @@ async function renderThumbnails() {
     );
 
     const deleteOverlay = document.createElement('div');
+    deleteOverlay.dataset.deleteOverlay = '';
     deleteOverlay.className =
       'absolute inset-0 ui-bg-danger hidden items-center justify-center rounded-lg';
     deleteOverlay.innerHTML =
@@ -229,7 +233,7 @@ async function renderThumbnails() {
 }
 
 function togglePageDelete(pageNum: number, wrapper: HTMLElement) {
-  const overlay = wrapper.querySelector('.ui-bg-danger\\/50');
+  const overlay = wrapper.querySelector('[data-delete-overlay]');
   if (deleteState.pagesToDelete.has(pageNum)) {
     deleteState.pagesToDelete.delete(pageNum);
     overlay?.classList.add('hidden');
@@ -267,7 +271,7 @@ function updatePreview() {
 
   container.querySelectorAll('[data-page]').forEach((wrapper) => {
     const pageNum = parseInt((wrapper as HTMLElement).dataset.page || '0', 10);
-    const overlay = wrapper.querySelector('.ui-bg-danger\\/50');
+    const overlay = wrapper.querySelector('[data-delete-overlay]');
     if (deleteState.pagesToDelete.has(pageNum)) {
       overlay?.classList.remove('hidden');
       overlay?.classList.add('flex');

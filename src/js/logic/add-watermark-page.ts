@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
 
@@ -40,6 +41,8 @@ const pageState: AddWatermarkState = {
   watermarkX: 0.5,
   watermarkY: 0.5,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 let watermarkType: 'text' | 'image' = 'text';
 let imageWatermarkDataUrl: string | null = null;

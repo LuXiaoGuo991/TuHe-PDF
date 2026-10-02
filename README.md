@@ -24,6 +24,7 @@
 ```bash
 # 开发环境
 npm ci
+npm run setup:wasm
 npm run dev
 
 # 生产构建
@@ -31,11 +32,17 @@ npm run build
 npm run preview
 ```
 
+`setup:wasm` 从锁定版本的 npm 包准备 PyMuPDF、Ghostscript、CoherentPDF、Tesseract 和 LibreOffice 本地资源，并校验 SHA-256。生成目录不提交到 Git；首次检出或更新这些依赖后重新执行即可。
+
+OCR 内置简体中文、繁体中文、英语、日语、韩语，字体与语言包一同准备。`VITE_TESSERACT_AVAILABLE_LANGUAGES` 可设为这五种语言的子集，留空启用全部；未打包的语言会明确报错。
+
 ### Docker 部署
 
 ```bash
-docker run -p 3000:8080 ghcr.io/alam00000/bentopdf-simple:latest
+docker compose up --build -d
 ```
+
+容器构建自动准备本地资源。部署到子目录时可使用 `docker build --build-arg BASE_URL=/pdf/ -t tuhe-pdf .`，WASM、OCR 与字体会从同源 `/pdf/` 路径加载。
 
 ## 技术栈
 

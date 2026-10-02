@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 const translate = (
   key: string,
   fallback: string,
@@ -31,6 +32,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 let files: File[] = [];
+
+registerToolTask(() => files.length > 0);
 let vipsInstance: typeof Vips | null = null;
 
 async function getVips(): Promise<typeof Vips> {

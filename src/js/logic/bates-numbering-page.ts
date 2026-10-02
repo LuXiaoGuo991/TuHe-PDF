@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
 
@@ -63,6 +64,8 @@ const STYLE_PRESETS: Record<string, StylePreset> = {
 };
 
 const files: FileEntry[] = [];
+
+registerToolTask(() => files.length > 0);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);

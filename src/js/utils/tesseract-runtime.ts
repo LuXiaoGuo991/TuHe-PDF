@@ -5,6 +5,7 @@ import {
 } from './tesseract-language-availability.js';
 
 const TESSERACT_RUNTIME_ENV_KEYS = [
+  'BASE_URL',
   'VITE_TESSERACT_WORKER_URL',
   'VITE_TESSERACT_CORE_URL',
   'VITE_TESSERACT_LANG_URL',
@@ -32,12 +33,13 @@ function getDefaultTesseractAssetEnv(): TesseractAssetEnv {
 }
 
 export function resolveTesseractAssetConfig(
-  _env: TesseractAssetEnv = getDefaultTesseractAssetEnv()
+  env: TesseractAssetEnv = getDefaultTesseractAssetEnv()
 ): TesseractAssetConfig {
+  const baseUrl = env.BASE_URL ?? import.meta.env.BASE_URL;
   return {
-    workerPath: '/wasm/tesseract/worker.min.js',
-    corePath: '/wasm/tesseract/core',
-    langPath: '/wasm/tesseract/lang',
+    workerPath: `${baseUrl}wasm/tesseract/worker.min.js`,
+    corePath: `${baseUrl}wasm/tesseract/core`,
+    langPath: `${baseUrl}wasm/tesseract/lang`,
   };
 }
 

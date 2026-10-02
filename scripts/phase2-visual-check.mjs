@@ -302,6 +302,75 @@ async function validateWorkbench() {
       'workbench desktop states',
       '8 quick tools, order, search navigation, and responsive states'
     );
+
+    await page.locator('[data-tool-id="merge-pdf"]').first().click();
+    const mergeSelector = '.wb-panel-active iframe[src$="merge-pdf.html"]';
+    const mergeFrame = await waitForContentFrame(page, mergeSelector);
+    const mergeIframe = await page.$(mergeSelector);
+    await mergeFrame.waitForSelector('#drop-zone', { state: 'visible' });
+    await mergeFrame.waitForLoadState('domcontentloaded');
+    await mergeFrame.evaluate(
+      (bytes) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(
+          new File([new Uint8Array(bytes)], 'dropped-task.pdf', {
+            type: 'application/pdf',
+          })
+        );
+        document.getElementById('drop-zone').dispatchEvent(
+          new DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: transfer,
+          })
+        );
+      },
+      Array.from(fs.readFileSync(pdfA))
+    );
+    await mergeFrame.waitForSelector('#file-list li', { timeout: 60_000 });
+    await mergeFrame.waitForSelector('#loader-modal.hidden', {
+      state: 'attached',
+    });
+    check(
+      await mergeFrame.$eval(
+        '#file-input',
+        (input) => input.files.length === 0
+      ),
+      'dragged file unexpectedly populated the file input'
+    );
+
+    await page.locator('[data-tool-id="split-pdf"]').first().click();
+    await waitForContentFrame(
+      page,
+      '.wb-panel-active iframe[src$="split-pdf.html"]'
+    );
+    check(
+      (await page.locator('#tab-list .wb-tab').count()) === 2 &&
+        (await mergeIframe.evaluate((iframe) => iframe.isConnected)) &&
+        (await mergeFrame.locator('#file-list li').count()) === 1,
+      'switching tools discarded the dragged merge task'
+    );
+
+    await page.locator('[data-tool-id="merge-pdf"]').first().click();
+    await mergeFrame.click('#clear-files-btn');
+    await mergeFrame.click('#clear-confirm-btn');
+    await mergeFrame.waitForSelector('#merge-options.hidden', {
+      state: 'attached',
+    });
+    await page.locator('[data-tool-id="compress-pdf"]').first().click();
+    await waitForContentFrame(
+      page,
+      '.wb-panel-active iframe[src$="compress-pdf.html"]'
+    );
+    check(
+      (await page.locator('#tab-list .wb-tab').count()) === 2 &&
+        !(await mergeIframe.evaluate((iframe) => iframe.isConnected)),
+      'the cleared merge tab was not reused'
+    );
+    pass(
+      'workbench dragged task retention',
+      'dragged file survives switching tools; clearing permits tab reuse'
+    );
   } finally {
     await context.close();
   }
@@ -525,7 +594,7 @@ async function validateThemeSync() {
     );
     await assertButtonForeground(
       frame,
-      '.ui-button-primary.ui-text-primary',
+      '#process-btn',
       '--color-on-action',
       'dark primary button'
     );
@@ -533,8 +602,8 @@ async function validateThemeSync() {
     await goto(dangerPage, 'digital-sign-pdf.html');
     await assertButtonForeground(
       dangerPage,
-      '.ui-button-danger.ui-text-danger',
-      '--color-on-danger',
+      '#remove-sig-image',
+      '--tool-danger-ink',
       'dark danger button'
     );
 
@@ -548,7 +617,7 @@ async function validateThemeSync() {
     );
     await assertButtonForeground(
       frame,
-      '.ui-button-primary.ui-text-primary',
+      '#process-btn',
       '--color-on-action',
       'light primary button'
     );
@@ -558,8 +627,8 @@ async function validateThemeSync() {
     );
     await assertButtonForeground(
       dangerPage,
-      '.ui-button-danger.ui-text-danger',
-      '--color-on-danger',
+      '#remove-sig-image',
+      '--tool-danger-ink',
       'light danger button'
     );
     await dangerPage.close();

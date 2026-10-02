@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 // Logic for PDF Editor Page
 import { createIcons, icons } from 'lucide';
 import { showAlert, showLoader, hideLoader } from '../ui.js';
@@ -30,6 +31,14 @@ let docManagerPlugin: DocManagerPlugin | null = null;
 let isViewerInitialized = false;
 let currentFileName = 'document.pdf';
 const fileEntryMap = new Map<string, HTMLElement>();
+let pendingUploads = 0;
+
+registerToolTask(
+  () =>
+    pendingUploads > 0 ||
+    fileEntryMap.size > 0 ||
+    document.querySelector('#file-display-area [data-pending-name]') !== null
+);
 
 function resetViewer() {
   const pdfWrapper = document.getElementById('embed-pdf-wrapper');
@@ -54,7 +63,10 @@ function removeFileEntry(documentId: string) {
     entry.remove();
     fileEntryMap.delete(documentId);
   }
-  if (fileEntryMap.size === 0) {
+  if (
+    fileEntryMap.size === 0 &&
+    !document.querySelector('#file-display-area [data-pending-name]')
+  ) {
     resetViewer();
   }
 }
@@ -122,6 +134,7 @@ async function handleFiles(files: FileList) {
     return;
   }
 
+  pendingUploads++;
   showLoader(
     translate('tools:pdfEditor.loadingEditor', 'Loading PDF Editor...')
   );
@@ -270,6 +283,7 @@ async function handleFiles(files: FileList) {
       translate('tools:pdfEditor.loadFailed', 'Failed to load the PDF Editor.')
     );
   } finally {
+    pendingUploads--;
     hideLoader();
   }
 }

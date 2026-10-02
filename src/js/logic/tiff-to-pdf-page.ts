@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -20,6 +21,8 @@ import { decode } from 'tiff';
 import { tiffIfdToRgba } from '../utils/tiff-utils.js';
 
 let files: File[] = [];
+
+registerToolTask(() => files.length > 0);
 
 const updateUI = () => {
   const fileDisplayArea = document.getElementById('file-display-area');

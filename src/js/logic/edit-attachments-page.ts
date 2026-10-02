@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { EditAttachmentState, AttachmentInfo } from '@/types';
 import { t } from '../i18n/i18n';
 
@@ -28,6 +29,8 @@ const pageState: EditAttachmentState = {
   allAttachments: [],
   attachmentsToRemove: new Set(),
 };
+
+registerToolTask(() => pageState.file !== null);
 
 function resetState() {
   pageState.file = null;

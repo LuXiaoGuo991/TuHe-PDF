@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import { downloadFile, formatBytes } from '../utils/helpers.js';
@@ -30,6 +31,8 @@ const cropperState: CropperState = {
   pageCrops: {},
   file: null,
 };
+
+registerToolTask(() => cropperState.file !== null);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);

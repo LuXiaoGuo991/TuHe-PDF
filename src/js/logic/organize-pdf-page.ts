@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
 
@@ -38,6 +39,8 @@ const organizeState: OrganizeState = {
   totalPages: 0,
   sortableInstance: null,
 };
+
+registerToolTask(() => organizeState.file !== null);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);

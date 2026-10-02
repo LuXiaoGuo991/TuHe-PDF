@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -15,6 +16,8 @@ import { loadPyMuPDF } from '../utils/pymupdf-loader.js';
 import { loadPdfWithPasswordPrompt } from '../utils/password-prompt.js';
 import * as XLSX from 'xlsx';
 let file: File | null = null;
+
+registerToolTask(() => file !== null);
 
 const updateUI = () => {
   const fileDisplayArea = document.getElementById('file-display-area');

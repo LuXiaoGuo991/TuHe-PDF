@@ -2,6 +2,9 @@ import {
   getTesseractLanguageName,
   tesseractLanguages,
 } from '../config/tesseract-languages.js';
+import ocrAssets from '../config/ocr-assets.json';
+
+const BUNDLED_LANGUAGES = Object.keys(ocrAssets.languages);
 
 export const TESSERACT_AVAILABLE_LANGUAGES_ENV_KEY =
   'VITE_TESSERACT_AVAILABLE_LANGUAGES' as const;
@@ -40,13 +43,20 @@ function formatLanguageLabel(code: string): string {
 
 export function resolveConfiguredTesseractAvailableLanguages(
   env: TesseractAvailabilityEnv = getDefaultEnv()
-): string[] | null {
+): string[] {
   const configuredLanguages = env.VITE_TESSERACT_AVAILABLE_LANGUAGES?.trim();
   if (!configuredLanguages) {
-    return null;
+    return [...BUNDLED_LANGUAGES];
   }
 
-  return normalizeLanguageCodes(configuredLanguages);
+  const requested = normalizeLanguageCodes(configuredLanguages);
+  const missing = requested.filter((code) => !BUNDLED_LANGUAGES.includes(code));
+  if (missing.length > 0) {
+    throw new Error(
+      `${TESSERACT_AVAILABLE_LANGUAGES_ENV_KEY} 包含未打包的 OCR 语言：${missing.join(', ')}。可选语言：${BUNDLED_LANGUAGES.join(', ')}`
+    );
+  }
+  return requested;
 }
 
 export function getAvailableTesseractLanguageEntries(
@@ -94,7 +104,7 @@ function buildUnsupportedLanguageMessage(
   return [
     `This TuHe PDF build only bundles OCR data for ${availableText}.`,
     `The requested OCR language is not available: ${unavailableText}.`,
-    'Choose one of the bundled languages or rebuild the air-gapped bundle with the missing language added to --ocr-languages.',
+    'Choose one of the bundled languages: Simplified Chinese, Traditional Chinese, English, Japanese, or Korean.',
   ].join(' ');
 }
 

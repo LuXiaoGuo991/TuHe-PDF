@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { t } from '../i18n/i18n';
 
 const translate = (
@@ -19,6 +20,8 @@ import { createIcons, icons } from 'lucide';
 import { loadPdfWithPasswordPrompt } from '../utils/password-prompt.js';
 
 let selectedFile: File | null = null;
+
+registerToolTask(() => selectedFile !== null);
 let viewerIframe: HTMLIFrameElement | null = null;
 let currentBlobUrl: string | null = null;
 

@@ -1,0 +1,11 @@
+{
+  "languagePackageVersion": "1.0.0",
+  "dataDirectory": "4.0.0",
+  "languages": {
+    "chi_sim": "59388039851e4d1293d729c183fd8c1fa9bbbb959eed996e945024671e68c1d6",
+    "chi_tra": "67a4357a69810bf1596e801cd95299e073030cacb0899e78d9923d2fa1185704",
+    "eng": "ed350f3752f81ee8f38769edc14d92d997dababe23b565c59879372cc46a2468",
+    "jpn": "70304835d33b4feacf5faa60f56176578b64a03de2eeb0801539a3f6e7807ccc",
+    "kor": "9d454186b4e2556854b625c43e44d93783a5be7ee89eb1dc6702dfbddced3f4f"
+  }
+}

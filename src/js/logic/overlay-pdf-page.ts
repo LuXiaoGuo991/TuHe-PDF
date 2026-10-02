@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { t } from '../i18n/i18n';
 
 const translate = (
@@ -23,6 +24,10 @@ const pageState: OverlayPdfState = {
   baseFile: null,
   overlayFile: null,
 };
+
+registerToolTask(
+  () => pageState.baseFile !== null || pageState.overlayFile !== null
+);
 
 function resetState() {
   pageState.baseFile = null;

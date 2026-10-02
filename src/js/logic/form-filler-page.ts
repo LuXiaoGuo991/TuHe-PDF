@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 // Self-contained Form Filler logic for standalone page
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
@@ -16,6 +17,8 @@ import { loadPdfWithPasswordPrompt } from '../utils/password-prompt.js';
 let viewerIframe: HTMLIFrameElement | null = null;
 let viewerReady = false;
 let currentFile: File | null = null;
+
+registerToolTask(() => currentFile !== null);
 
 // UI helpers
 function showLoader(

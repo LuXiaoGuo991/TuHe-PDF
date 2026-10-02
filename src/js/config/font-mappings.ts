@@ -158,19 +158,20 @@ export const languageToFontFamily: Record<string, string> = {
   uig: 'Noto Sans',
 };
 
-export const fontFamilyToUrl: Record<string, string> = new Proxy(
-  {
-    'Noto Sans SC': 'NotoSansCJKsc-Regular.otf',
-    'Noto Sans': 'NotoSans-Regular.ttf',
-  },
-  {
-    get: (fonts, family) =>
-      fonts[family as keyof typeof fonts] || fonts['Noto Sans'],
-  }
-);
+export const fontFamilyToUrl: Record<string, string> = {
+  'Noto Sans SC': 'NotoSansCJKsc-Regular.otf',
+  'Noto Sans TC': 'NotoSansCJKsc-Regular.otf',
+  'Noto Sans JP': 'NotoSansCJKsc-Regular.otf',
+  'Noto Sans KR': 'NotoSansCJKsc-Regular.otf',
+  'Noto Sans': 'NotoSans-Regular.ttf',
+};
 
 export function getFontUrlForFamily(fontFamily: string): string {
-  return fontFamilyToUrl[fontFamily] || fontFamilyToUrl['Noto Sans'];
+  const fileName = fontFamilyToUrl[fontFamily];
+  if (!fileName) {
+    throw new Error(`未打包 OCR 字体：${fontFamily}`);
+  }
+  return fileName;
 }
 
 export function getFontAssetFileName(fontFamily: string): string {

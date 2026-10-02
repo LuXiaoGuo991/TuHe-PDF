@@ -3,7 +3,7 @@ import path from 'path';
 import { JSDOM } from 'jsdom';
 import createDOMPurify from 'dompurify';
 import { fileURLToPath } from 'url';
-import { SITE_URL } from './site-config.mjs';
+import { SITE_URL, BASE_PATH, buildSiteUrl } from './site-config.mjs';
 import { fallbackLanguages } from '../src/js/i18n/fallback-languages.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,7 +11,6 @@ const __dirname = path.dirname(__filename);
 
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const LOCALES_DIR = path.resolve(__dirname, '../public/locales');
-const BASE_PATH = (process.env.BASE_URL || '/').replace(/\/$/, '');
 
 const languages = fs.readdirSync(LOCALES_DIR).filter((file) => {
   return fs.statSync(path.join(LOCALES_DIR, file)).isDirectory();
@@ -136,11 +135,9 @@ function renderStaticTranslations(document, lang, translations) {
 
 // TODO@ALAM: Let users build only a single language
 function buildUrl(langPrefix, pagePath) {
-  const parts = [SITE_URL];
-  if (BASE_PATH && BASE_PATH !== '') parts.push(BASE_PATH.replace(/^\//, ''));
-  if (langPrefix) parts.push(langPrefix);
-  if (pagePath) parts.push(pagePath.replace(/^\//, ''));
-  return parts.filter(Boolean).join('/').replace(/\/+$/, '') || SITE_URL;
+  return buildSiteUrl(
+    [langPrefix, pagePath?.replace(/^\//, '')].filter(Boolean).join('/')
+  );
 }
 
 const ORGANIZATION_LD_MARKER = 'data-tuhe-pdf-organization';
@@ -162,8 +159,8 @@ function injectOrganizationLd(document) {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'TuHe PDF',
-    url: SITE_URL,
-    logo: `${SITE_URL}/images/favicon.svg`,
+    url: buildSiteUrl(),
+    logo: buildSiteUrl('images/favicon.svg'),
   };
   const script = document.createElement('script');
   script.setAttribute('type', 'application/ld+json');

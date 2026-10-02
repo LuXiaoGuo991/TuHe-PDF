@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -32,6 +33,8 @@ interface LayerData {
 }
 
 let currentFile: File | null = null;
+
+registerToolTask(() => currentFile !== null);
 interface PyMuPDFDocument {
   getLayerConfig: () => LayerData[];
   addLayer: (name: string) => { number: number; xref: number };

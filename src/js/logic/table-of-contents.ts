@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { downloadFile, formatBytes } from '../utils/helpers';
 import { initializeGlobalShortcuts } from '../utils/shortcuts-init.js';
 import { isCpdfAvailable } from '../utils/cpdf-helper.js';
@@ -13,6 +14,8 @@ const worker = new Worker(
 );
 
 let pdfFile: File | null = null;
+
+registerToolTask(() => pdfFile !== null);
 
 const dropZone = document.getElementById('drop-zone') as HTMLElement;
 const fileInput = document.getElementById('file-input') as HTMLInputElement;

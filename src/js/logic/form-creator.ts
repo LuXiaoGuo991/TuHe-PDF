@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { t } from '../i18n/i18n';
 
 const translate = (
@@ -74,6 +75,8 @@ let offsetY = 0;
 let pendingFieldExtraction = false;
 
 let pages: PageData[] = [];
+
+registerToolTask(() => pages.length > 0);
 let currentPageIndex = 0;
 let uploadedPdfDoc: PDFDocument | null = null;
 let uploadedPdfjsDoc: PDFDocumentProxy | null = null;

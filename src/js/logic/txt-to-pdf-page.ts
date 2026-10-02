@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -14,6 +15,14 @@ import { createIcons, icons } from 'lucide';
 import { loadPyMuPDF } from '../utils/pymupdf-loader.js';
 
 let files: File[] = [];
+
+registerToolTask(
+  () =>
+    files.length > 0 ||
+    Boolean(
+      document.querySelector<HTMLTextAreaElement>('#text-input')?.value.trim()
+    )
+);
 let currentMode: 'upload' | 'text' = 'upload';
 
 // RTL character detection pattern (Arabic, Hebrew, Persian, etc.)

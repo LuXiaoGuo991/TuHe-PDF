@@ -421,22 +421,21 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
   /**
    * 检测标签页内工具是否有未完成任务：
-   * 1. 工具页主动挂的 window.__tuheBusy 标记（预留钩子）
-   * 2. 处理中遮罩（#loader-modal）正在显示
-   * 3. 任意文件输入框中已选择文件
+   * 处理中遮罩或工具注册的实时任务状态；未注册的页面沿用文件输入框检测。
    */
   const isTabBusy = (tab: TabEntry): boolean => {
     try {
       const win = tab.iframe.contentWindow as
         | (Window & { __tuheBusy?: boolean })
         | null;
-      if (win?.__tuheBusy) return true;
-
       const doc = tab.iframe.contentDocument;
       if (!doc) return false;
 
       const loader = doc.getElementById('loader-modal');
       if (loader && !loader.classList.contains('hidden')) return true;
+
+      const hasTask = win?.__tuheBusy;
+      if (typeof hasTask === 'boolean') return hasTask;
 
       const hasFiles = Array.from(
         doc.querySelectorAll<HTMLInputElement>('input[type="file"]')

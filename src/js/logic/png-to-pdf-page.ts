@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
 
@@ -22,6 +23,8 @@ import {
 } from '../utils/image-compress.js';
 
 let files: File[] = [];
+
+registerToolTask(() => files.length > 0);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);

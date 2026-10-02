@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { SITE_URL } from './site-config.mjs';
+import { SITE_URL, buildSiteUrl } from './site-config.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,10 +46,9 @@ function getPriority(pageName) {
 
 function buildUrl(lang, pageName) {
   const pagePath = pageName === 'index' ? '' : pageName;
-  if (lang === 'en') {
-    return pagePath ? `${SITE_URL}/${pagePath}` : SITE_URL;
-  }
-  return pagePath ? `${SITE_URL}/${lang}/${pagePath}` : `${SITE_URL}/${lang}`;
+  return buildSiteUrl(
+    [lang === 'en' ? '' : lang, pagePath].filter(Boolean).join('/')
+  );
 }
 
 const DOCS_DIR = path.join(DIST_DIR, 'docs');
@@ -130,7 +129,7 @@ function generateSitemap() {
   const docsPages = collectDocsPages(DOCS_DIR);
   for (const pagePath of docsPages) {
     const slug = pagePath === 'index' ? '' : pagePath;
-    const url = `${SITE_URL}/docs/${slug}`;
+    const url = buildSiteUrl(`docs/${slug}`);
     let lastmod;
     try {
       lastmod = fs

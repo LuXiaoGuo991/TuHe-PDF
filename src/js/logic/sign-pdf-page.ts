@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { showAlert, showLoader, hideLoader } from '../ui.js';
 import {
@@ -28,6 +29,8 @@ const signState: SignState = {
   viewerReady: false,
   blobUrl: null,
 };
+
+registerToolTask(() => signState.file !== null);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);

@@ -11,9 +11,10 @@ const STORE_NAME = 'fonts';
 
 export function resolveFontUrl(
   fontFamily: string,
-  _env?: Record<string, string | undefined>
+  env: Record<string, string | undefined> = import.meta.env
 ): string {
-  return `/wasm/ocr/fonts/${getFontAssetFileName(fontFamily)}`;
+  const baseUrl = env.BASE_URL ?? import.meta.env.BASE_URL;
+  return `${baseUrl}wasm/ocr/fonts/${getFontAssetFileName(fontFamily)}`;
 }
 
 async function openFontDB(): Promise<IDBDatabase> {
@@ -71,44 +72,29 @@ async function saveFontToDB(
 }
 
 export async function getFontForLanguage(lang: string): Promise<ArrayBuffer> {
-  const fontFamily = languageToFontFamily[lang] || 'Noto Sans';
+  const fontFamily = languageToFontFamily[lang];
+  const fontAsset = getFontAssetFileName(fontFamily);
 
-  if (fontCache.has(fontFamily)) {
-    return fontCache.get(fontFamily)!;
+  if (fontCache.has(fontAsset)) {
+    return fontCache.get(fontAsset)!;
   }
-  const cachedFont = await getCachedFontFromDB(fontFamily);
+  // Asset keys also bypass old family-keyed caches that contain the Latin
+  // fallback for CJK languages.
+  const cachedFont = await getCachedFontFromDB(fontAsset);
   if (cachedFont) {
-    fontCache.set(fontFamily, cachedFont);
+    fontCache.set(fontAsset, cachedFont);
     return cachedFont;
   }
 
-  try {
-    const fontUrl = resolveFontUrl(fontFamily);
-
-    const fontResponse = await fetch(fontUrl);
-
-    if (!fontResponse.ok) {
-      throw new Error(`获取字体文件失败：${fontResponse.statusText}`);
-    }
-
-    const fontBuffer = await fontResponse.arrayBuffer();
-
-    fontCache.set(fontFamily, fontBuffer);
-    await saveFontToDB(fontFamily, fontBuffer);
-
-    return fontBuffer;
-  } catch (error) {
-    console.warn(
-      `Failed to fetch font for ${lang} (${fontFamily}), falling back to default.`,
-      error
-    );
-
-    if (fontFamily !== 'Noto Sans') {
-      return await getFontForLanguage('eng');
-    }
-
-    throw error;
+  const fontResponse = await fetch(resolveFontUrl(fontFamily));
+  if (!fontResponse.ok) {
+    throw new Error(`获取字体文件失败：${fontResponse.statusText}`);
   }
+
+  const fontBuffer = await fontResponse.arrayBuffer();
+  fontCache.set(fontAsset, fontBuffer);
+  await saveFontToDB(fontAsset, fontBuffer);
+  return fontBuffer;
 }
 
 export function detectScripts(text: string): string[] {

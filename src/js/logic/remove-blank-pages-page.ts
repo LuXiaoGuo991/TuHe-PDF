@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { PDFDocument } from 'pdf-lib';
 import { t } from '../i18n/i18n';
 
@@ -33,6 +34,8 @@ const pageState: {
   detectedBlankPages: [],
   pageThumbnails: new Map(),
 };
+
+registerToolTask(() => pageState.file !== null);
 
 function showLoader(msg = translate('loader.processing', 'Processing...')) {
   document.getElementById('loader-modal')?.classList.remove('hidden');

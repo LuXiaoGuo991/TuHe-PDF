@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { AlternateMergeState } from '@/types';
 import { t } from '../i18n/i18n';
 
@@ -24,6 +25,8 @@ const pageState: AlternateMergeState = {
   pdfBytes: new Map(),
   pdfDocs: new Map(),
 };
+
+registerToolTask(() => pageState.files.length > 0);
 
 function resetState() {
   pageState.files = [];

@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { t } from '../i18n/i18n';
 
 const translate = (
@@ -26,6 +27,8 @@ import { DecryptPdfState } from '@/types';
 const pageState: DecryptPdfState = {
   files: [],
 };
+
+registerToolTask(() => pageState.files.length > 0);
 
 function resetState() {
   pageState.files = [];

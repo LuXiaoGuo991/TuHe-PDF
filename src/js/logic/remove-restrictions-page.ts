@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { t } from '../i18n/i18n';
 
 const translate = (
@@ -22,6 +23,8 @@ import { RemoveRestrictionsState, QpdfInstanceExtended } from '@/types';
 const pageState: RemoveRestrictionsState = {
   file: null,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 function resetState() {
   pageState.file = null;

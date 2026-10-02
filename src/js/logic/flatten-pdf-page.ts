@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -22,6 +23,8 @@ import { loadPdfDocument } from '../utils/load-pdf-document.js';
 const pageState: FlattenPdfState = {
   files: [],
 };
+
+registerToolTask(() => pageState.files.length > 0);
 
 function flattenFormsInDoc(pdfDoc: PDFDocument) {
   const form = pdfDoc.getForm();

@@ -5,6 +5,9 @@ import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const target = process.argv.includes('--dist') ? 'dist' : 'public';
 const baseDir = path.join(ROOT, target);
+const ocrAssets = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'src/js/config/ocr-assets.json'), 'utf8')
+);
 
 const REQUIRED_ASSETS = [
   'wasm/pymupdf/dist/index.js',
@@ -13,10 +16,28 @@ const REQUIRED_ASSETS = [
   'wasm/ghostscript/gs.wasm',
   'wasm/cpdf/coherentpdf.browser.min.js',
   'wasm/tesseract/worker.min.js',
-  'wasm/tesseract/core/tesseract-core.wasm',
-  'wasm/tesseract/lang/chi_sim.traineddata.gz',
+  ...[
+    '',
+    '-lstm',
+    '-simd',
+    '-simd-lstm',
+    '-relaxedsimd',
+    '-relaxedsimd-lstm',
+  ].flatMap((variant) =>
+    ['.wasm.js', '.wasm'].map(
+      (extension) => `wasm/tesseract/core/tesseract-core${variant}${extension}`
+    )
+  ),
+  ...Object.keys(ocrAssets.languages).map(
+    (lang) => `wasm/tesseract/lang/${lang}.traineddata.gz`
+  ),
   'wasm/ocr/fonts/NotoSansCJKsc-Regular.otf',
   'wasm/ocr/fonts/NotoSans-Regular.ttf',
+  'libreoffice-wasm/soffice.js',
+  'libreoffice-wasm/soffice.worker.js',
+  'libreoffice-wasm/browser.worker.global.js',
+  'libreoffice-wasm/soffice.wasm.gz',
+  'libreoffice-wasm/soffice.data.gz',
 ];
 
 const missing = [];
@@ -32,7 +53,6 @@ for (const relativePath of REQUIRED_ASSETS) {
 
 if (target === 'public') {
   const sw = fs.readFileSync(path.join(ROOT, 'public/sw.js'), 'utf8');
-  const envExample = fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8');
   const expectedServiceWorkerMarkers = [
     "pathname.includes('/wasm/')",
     'cacheFirstStrategyWithDedup',
@@ -49,14 +69,6 @@ if (target === 'public') {
   for (const marker of forbiddenRemoteFallbacks) {
     if (sw.includes(marker))
       missing.push(`public/sw.js remote fallback forbidden: ${marker}`);
-  }
-  for (const marker of [
-    'VITE_WASM_PYMUPDF_URL=/wasm/pymupdf/',
-    'VITE_WASM_GS_URL=/wasm/ghostscript/',
-    'VITE_WASM_CPDF_URL=/wasm/cpdf/',
-    'VITE_OCR_FONT_BASE_URL=/wasm/ocr/fonts/',
-  ]) {
-    if (!envExample.includes(marker)) missing.push(`.env.example: ${marker}`);
   }
 }
 

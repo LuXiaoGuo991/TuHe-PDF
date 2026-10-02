@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { PDFDocument, PDFName } from 'pdf-lib';
 import { t } from '../i18n/i18n';
 
@@ -19,6 +20,8 @@ const pageState: { pdfDoc: PDFDocument | null; file: File | null } = {
   pdfDoc: null,
   file: null,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 // UI helpers
 function showLoader(

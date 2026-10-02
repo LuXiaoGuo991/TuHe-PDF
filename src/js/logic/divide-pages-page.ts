@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { DividePagesState } from '@/types';
 import { t } from '../i18n/i18n';
 
@@ -25,6 +26,8 @@ const pageState: DividePagesState = {
   pdfDoc: null,
   totalPages: 0,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 function resetState() {
   pageState.file = null;

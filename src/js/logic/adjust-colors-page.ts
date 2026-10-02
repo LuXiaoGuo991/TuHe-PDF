@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import {
   downloadFile,
@@ -28,6 +29,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 let files: File[] = [];
+
+registerToolTask(() => files.length > 0);
 let cachedBaselineData: ImageData | null = null;
 let cachedBaselineWidth = 0;
 let cachedBaselineHeight = 0;

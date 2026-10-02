@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showLoader, hideLoader, showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -21,6 +22,8 @@ interface PdfToZipState {
 const pageState: PdfToZipState = {
   files: [],
 };
+
+registerToolTask(() => pageState.files.length > 0);
 
 function resetState() {
   pageState.files = [];

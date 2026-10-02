@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -25,6 +26,8 @@ interface FontToOutlineState {
 const pageState: FontToOutlineState = {
   files: [],
 };
+
+registerToolTask(() => pageState.files.length > 0);
 
 function resetState() {
   pageState.files = [];

@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 const translate = (
   key: string,
   fallback: string,
@@ -37,6 +38,8 @@ const state: DigitalSignState = {
   sigImageData: null,
   sigImageType: null,
 };
+
+registerToolTask(() => state.pdfFile !== null || state.certFile !== null);
 
 function resetState(): void {
   state.pdfFile = null;

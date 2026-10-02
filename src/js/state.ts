@@ -1,4 +1,5 @@
 import type { PDFDocument } from 'pdf-lib';
+import { registerToolTask } from './utils/tool-task-state.js';
 
 export const state: {
   activeTool: string | null;
@@ -13,6 +14,8 @@ export const state: {
   pdfPages: [],
   currentPdfUrl: null,
 };
+
+registerToolTask(() => state.files.length > 0);
 
 // Resets the state when switching views or completing an operation.
 export function resetState() {

@@ -110,34 +110,33 @@ export const getLanguageFromUrl = (): SupportedLanguage => {
   return 'en';
 };
 
-let initialized = false;
+let initialization: Promise<typeof i18next> | undefined;
 
-export const initI18n = async (): Promise<typeof i18next> => {
-  if (initialized) return i18next;
+export const initI18n = (): Promise<typeof i18next> => {
+  initialization ??= (async () => {
+    const currentLang = getLanguageFromUrl();
 
-  const currentLang = getLanguageFromUrl();
+    localStorage.setItem('i18nextLng', currentLang);
 
-  localStorage.setItem('i18nextLng', currentLang);
+    await i18next.use(HttpBackend).init({
+      lng: currentLang,
+      fallbackLng: fallbackLanguages,
+      supportedLngs: supportedLanguages as unknown as string[],
+      ns: ['common', 'tools'],
+      defaultNS: 'common',
+      preload: [currentLang],
+      backend: {
+        loadPath: `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}locales/{{lng}}/{{ns}}.json`,
+      },
+      interpolation: {
+        escapeValue: false,
+      },
+    });
 
-  await i18next.use(HttpBackend).init({
-    lng: currentLang,
-    fallbackLng: fallbackLanguages,
-    supportedLngs: supportedLanguages as unknown as string[],
-    ns: ['common', 'tools'],
-    defaultNS: 'common',
-    preload: [currentLang],
-    backend: {
-      loadPath: `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}locales/{{lng}}/{{ns}}.json`,
-    },
-    interpolation: {
-      escapeValue: false,
-    },
-  });
-
-  await i18next.loadNamespaces('tools');
-
-  initialized = true;
-  return i18next;
+    await i18next.loadNamespaces('tools');
+    return i18next;
+  })();
+  return initialization;
 };
 
 export const t = (key: string, options?: Record<string, unknown>): string => {

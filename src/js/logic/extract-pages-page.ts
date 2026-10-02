@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
 
@@ -31,6 +32,8 @@ const extractState: ExtractState = {
   pdfDoc: null,
   totalPages: 0,
 };
+
+registerToolTask(() => extractState.file !== null);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);

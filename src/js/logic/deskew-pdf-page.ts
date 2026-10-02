@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { loadPyMuPDF } from '../utils/pymupdf-loader.js';
 import { t } from '../i18n/i18n';
 
@@ -24,6 +25,8 @@ interface DeskewResult {
 }
 
 let selectedFiles: File[] = [];
+
+registerToolTask(() => selectedFiles.length > 0);
 let pymupdf: PyMuPDFInstance | null = null;
 
 async function initPyMuPDF(): Promise<PyMuPDFInstance> {

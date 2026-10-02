@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import JSZip from 'jszip';
 import {
   downloadFile,
@@ -19,6 +20,8 @@ const worker = new Worker(
 );
 
 let selectedFiles: File[] = [];
+
+registerToolTask(() => selectedFiles.length > 0);
 
 const pdfFilesInput = document.getElementById('pdfFiles') as HTMLInputElement;
 const convertBtn = document.getElementById('convertBtn') as HTMLButtonElement;

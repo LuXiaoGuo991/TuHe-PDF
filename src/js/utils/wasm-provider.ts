@@ -3,9 +3,9 @@ import { t } from '../i18n/i18n';
 export type WasmPackage = 'pymupdf' | 'ghostscript' | 'cpdf';
 
 const LOCAL_DEFAULTS: Record<WasmPackage, string> = {
-  pymupdf: '/wasm/pymupdf/',
-  ghostscript: '/wasm/ghostscript/',
-  cpdf: '/wasm/cpdf/',
+  pymupdf: `${import.meta.env.BASE_URL}wasm/pymupdf/`,
+  ghostscript: `${import.meta.env.BASE_URL}wasm/ghostscript/`,
+  cpdf: `${import.meta.env.BASE_URL}wasm/cpdf/`,
 };
 
 class WasmProviderManager {

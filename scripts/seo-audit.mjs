@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { SITE_URL } from './site-config.mjs';
+import { SITE_URL, buildSiteUrl } from './site-config.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,9 +68,7 @@ function expectedCanonicalForFile(rel) {
   const fileName = parts.pop();
   const baseName = fileName.replace(/\.html$/, '');
   const slug = baseName === 'index' ? '' : baseName;
-  const segments = [SITE_URL];
-  if (slug) segments.push(slug);
-  return segments.join('/').replace(/\/+$/, '') || SITE_URL;
+  return buildSiteUrl(slug);
 }
 
 function auditHtml(file) {

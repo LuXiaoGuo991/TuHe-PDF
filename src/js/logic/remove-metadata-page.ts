@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -22,6 +23,8 @@ interface PageState {
 const pageState: PageState = {
   file: null,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 function removeMetadataFromDoc(pdfDoc: PDFDocument) {
   // @ts-expect-error getInfoDict is private but accessible at runtime

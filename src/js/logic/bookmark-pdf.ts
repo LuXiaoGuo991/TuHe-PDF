@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { t } from '../i18n/i18n';
 
 const translate = (
@@ -980,6 +981,8 @@ document.addEventListener('click', () => {
 });
 
 let pdfLibDoc: PDFDocument | null = null;
+
+registerToolTask(() => pdfLibDoc !== null);
 let pdfJsDoc: PDFDocumentProxy | null = null;
 let currentPage = 1;
 let originalFileName = '';

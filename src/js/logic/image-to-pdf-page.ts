@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import { t } from '../i18n/i18n';
 
@@ -29,6 +30,8 @@ import {
 } from '@/js/utils/images-to-pdf-lib.js';
 
 let files: File[] = [];
+
+registerToolTask(() => files.length > 0);
 let pymupdf: PyMuPDFInstance | null = null;
 
 if (document.readyState === 'loading') {

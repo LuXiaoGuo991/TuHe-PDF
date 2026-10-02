@@ -23,6 +23,7 @@ import { initializeGlobalShortcuts } from '../utils/shortcuts-init.js';
 import { repairPdfFile } from './repair-pdf.js';
 import { partitionIncomingFiles } from '../utils/multi-tool-file-input.js';
 import { convertImagesToPdfFile } from '../utils/images-to-pdf-lib.js';
+import { registerToolTask } from '../utils/tool-task-state.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   'pdfjs-dist/build/pdf.worker.min.mjs',
@@ -55,6 +56,8 @@ let splitMarkers: Set<number> = new Set();
 let isRendering = false;
 let renderCancelled = false;
 let sortableInstance: Sortable | null = null;
+
+registerToolTask(() => allPages.length > 0 || isRendering);
 
 const pageCanvasCache = new Map<string, HTMLCanvasElement>();
 
@@ -709,6 +712,7 @@ function createPageElement(
     'flex items-center justify-center gap-1 sm:opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-2 left-0 right-0';
 
   const actionsInner = document.createElement('div');
+  actionsInner.dataset.pageActions = '';
   actionsInner.className =
     'flex items-center gap-1 ui-bg-canvas rounded px-2 py-1';
   actions.appendChild(actionsInner);
@@ -1515,9 +1519,7 @@ function updatePageDisplay() {
       }
 
       // Update action buttons
-      const actionsInner = card.querySelector(
-        '.flex.items-center.gap-1.ui-bg-canvas\\/90'
-      );
+      const actionsInner = card.querySelector('[data-page-actions]');
       if (actionsInner) {
         const buttons = actionsInner.querySelectorAll('button');
         if (buttons[0])
@@ -1612,9 +1614,7 @@ function updatePageNumbers() {
       };
     }
 
-    const actionsInner = card.querySelector(
-      '.flex.items-center.gap-1.ui-bg-canvas\\/90'
-    );
+    const actionsInner = card.querySelector('[data-page-actions]');
     if (actionsInner) {
       const buttons = actionsInner.querySelectorAll('button');
       // Order: Rotate Left, Rotate Right, Duplicate, Insert, Split, Delete

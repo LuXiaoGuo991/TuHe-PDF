@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { showAlert } from '../ui.js';
 import { t } from '../i18n/i18n';
 
@@ -27,6 +28,8 @@ const pageState: PageDimensionsState = {
   file: null,
   pdfDoc: null,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 let analyzedPagesData: AnalyzedPageData[] = [];
 

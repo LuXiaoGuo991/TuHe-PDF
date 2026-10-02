@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { createIcons, icons } from 'lucide';
 import type {
   AddPageLabelsState,
@@ -46,6 +47,8 @@ const pageState: AddPageLabelsState = {
   pageCount: 0,
   rules: [createLabelRule()],
 };
+
+registerToolTask(() => pageState.file !== null);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePage);

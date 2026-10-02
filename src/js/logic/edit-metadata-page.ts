@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { EditMetadataState } from '@/types';
 import { t } from '../i18n/i18n';
 
@@ -20,6 +21,8 @@ const pageState: EditMetadataState = {
   file: null,
   pdfDoc: null,
 };
+
+registerToolTask(() => pageState.file !== null);
 
 function resetState() {
   pageState.file = null;

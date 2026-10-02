@@ -22,6 +22,7 @@ import {
   assertTesseractLanguagesAvailable,
   getAvailableTesseractLanguageEntries,
   getUnavailableTesseractLanguages,
+  resolveConfiguredTesseractAvailableLanguages,
   UnsupportedOcrLanguageError,
 } from '../js/utils/tesseract-language-availability';
 
@@ -102,21 +103,38 @@ describe('tesseract-runtime', () => {
   it('filters OCR language entries when the build restricts bundled languages', () => {
     expect(
       getAvailableTesseractLanguageEntries({
-        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,deu',
+        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,jpn',
       }).map(([code]) => code)
-    ).toEqual(['eng', 'deu']);
+    ).toEqual(['eng', 'jpn']);
+  });
+
+  it('only offers the five bundled languages when no restriction is configured', () => {
+    expect(
+      getAvailableTesseractLanguageEntries({})
+        .map(([code]) => code)
+        .sort()
+    ).toEqual(['chi_sim', 'chi_tra', 'eng', 'jpn', 'kor']);
+    expect(getUnavailableTesseractLanguages('fra', {})).toEqual(['fra']);
+  });
+
+  it('reports unsupported language configuration instead of enabling missing assets', () => {
+    expect(() =>
+      resolveConfiguredTesseractAvailableLanguages({
+        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,deu',
+      })
+    ).toThrow('包含未打包的 OCR 语言：deu');
   });
 
   it('reports unavailable OCR languages for restricted air-gap builds', () => {
     expect(
       getUnavailableTesseractLanguages('eng+fra', {
-        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,deu',
+        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,jpn',
       })
     ).toEqual(['fra']);
 
     expect(() =>
       assertTesseractLanguagesAvailable('eng+fra', {
-        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,deu',
+        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,jpn',
       })
     ).toThrow(UnsupportedOcrLanguageError);
   });
@@ -124,7 +142,7 @@ describe('tesseract-runtime', () => {
   it('blocks worker creation when OCR requests an unbundled language', async () => {
     await expect(
       createConfiguredTesseractWorker('fra', 1, undefined, {
-        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,deu',
+        VITE_TESSERACT_AVAILABLE_LANGUAGES: 'eng,jpn',
       })
     ).rejects.toThrow('This TuHe PDF build only bundles OCR data for');
 

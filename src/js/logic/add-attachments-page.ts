@@ -1,3 +1,4 @@
+import { registerToolTask } from '../utils/tool-task-state.js';
 import { AddAttachmentState } from '@/types';
 import { t } from '../i18n/i18n';
 
@@ -29,6 +30,8 @@ const pageState: AddAttachmentState = {
   pdfDoc: null,
   attachments: [],
 };
+
+registerToolTask(() => pageState.file !== null);
 
 function resetState() {
   pageState.file = null;
