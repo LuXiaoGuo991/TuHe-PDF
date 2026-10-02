@@ -86,6 +86,8 @@
 
       .layer-item {
         display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
         align-items: center;
         justify-content: space-between;
         padding: 0.75rem 0.5rem;
@@ -123,22 +125,29 @@
 
       .layer-actions {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.5rem;
       }
 
       .layer-actions button {
         background: var(--color-surface-raised);
         border: 1px solid var(--color-border);
-        color: var(--color-text-tertiary);
-        padding: 0.25rem 0.5rem;
-        border-radius: 0.25rem;
+        color: var(--color-text-secondary);
+        min-height: 2.25rem;
+        padding: 0.375rem 0.75rem;
+        border-radius: 0.5rem;
         cursor: pointer;
-        font-size: 0.75rem;
+        font-size: 0.8125rem;
       }
 
       .layer-actions button:hover {
         background: var(--color-surface);
         color: var(--color-text-primary);
+      }
+
+      .layer-actions button:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 3px;
       }
 
       .layer-delete:hover {
@@ -169,25 +178,10 @@
         color: var(--color-text-primary);
       }
 
-      .add-layer-form button {
-        background: var(--color-action);
-        border: none;
-        color: var(--color-on-action);
-        padding: 0.625rem 1rem;
-        border-radius: 0.5rem;
-        cursor: pointer;
-        font-weight: 600;
-        white-space: nowrap;
-      }
-
       @media (max-width: 640px) {
         .add-layer-form button {
           width: 100%;
         }
-      }
-
-      .add-layer-form button:hover {
-        background: var(--color-action-hover);
       }
     </style>
 
@@ -221,11 +215,11 @@
 
     <div
       id="uploader"
-      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas"
+      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas ui-tool-shell"
     >
       <div
         id="tool-uploader"
-        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
+        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle ui-tool-panel"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -239,7 +233,7 @@
 
         <div
           id="drop-zone"
-          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300"
+          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300 ui-tool-upload"
         >
           <div class="flex flex-col items-center justify-center pt-5 pb-6">
             <i
@@ -278,7 +272,7 @@
         <div id="process-btn-container" class="hidden mt-6">
           <button
             id="process-btn"
-            class="btn-gradient w-full"
+            class="btn-gradient ui-tool-primary w-full"
             data-i18n="tools:pdfOcg.auto.039e54acff"
           >
             Load Layers
@@ -296,6 +290,7 @@
               />
               <button
                 id="add-layer-btn"
+                class="ui-button-secondary ui-button-sm"
                 data-i18n="tools:pdfOcg.auto.a39ef9a1e1"
               >
                 Add Layer
@@ -310,7 +305,7 @@
             </div>
             <button
               id="save-layers-btn"
-              class="btn-gradient w-full mt-4"
+              class="btn-gradient ui-tool-primary w-full mt-4"
               data-i18n="tools:pdfOcg.auto.0c7a76f393"
             >
               Download Modified PDF
@@ -367,7 +362,7 @@
           placeholder="Layer Name"
           data-i18n-placeholder="tools:pdfOcg.auto.d4beb764b8"
         />
-        <div class="flex justify-end gap-3">
+        <div class="ui-tool-actions flex flex-wrap justify-end gap-3">
           <button
             id="input-cancel"
             class="ui-button-secondary px-4 py-2"
@@ -377,7 +372,7 @@
           </button>
           <button
             id="input-confirm"
-            class="btn-gradient"
+            class="btn-gradient ui-tool-primary"
             data-i18n="common.add"
           >
             Add
@@ -401,7 +396,11 @@
           Alert
         </h3>
         <p id="alert-message" class="ui-text-secondary mb-6"></p>
-        <button id="alert-ok" class="btn-gradient w-full" data-i18n="alert.ok">
+        <button
+          id="alert-ok"
+          class="btn-gradient ui-tool-primary w-full"
+          data-i18n="alert.ok"
+        >
           OK
         </button>
       </div>

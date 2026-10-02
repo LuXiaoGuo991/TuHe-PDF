@@ -137,10 +137,15 @@
         class="ui-bg-surface border-b ui-border-subtle p-2 sm:p-3 toolbar-container flex-none z-20"
       >
         <div
-          class="flex flex-wrap items-center justify-center sm:justify-start gap-2 ui-bg-canvas p-2 sm:p-4 rounded-lg w-full"
+          class="ui-tool-toolbar flex flex-wrap items-center justify-center sm:justify-start gap-2 ui-bg-canvas p-2 sm:p-3 rounded-lg w-full"
         >
           <!-- Upload -->
-          <button id="upload-pdfs-btn" class="btn-gradient">
+          <button
+            id="upload-pdfs-btn"
+            class="btn-gradient ui-tool-primary ui-button-sm"
+            title="Upload PDFs"
+            data-i18n-title="multiTool.uploadPdfs"
+          >
             <i data-lucide="upload" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden sm:inline" data-i18n="multiTool.uploadPdfs"
               >Upload PDFs</span
@@ -153,7 +158,9 @@
           <!-- Add Blank -->
           <button
             id="add-blank-page-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Add Blank Page"
+            data-i18n-title="multiTool.addBlankPage"
           >
             <i data-lucide="file-plus" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden sm:inline" data-i18n="multiTool.addBlankPage"
@@ -171,7 +178,9 @@
           <!-- Undo / Redo / Reset -->
           <button
             id="undo-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Undo"
+            data-i18n-title="multiTool.undo"
           >
             <i data-lucide="undo-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden lg:inline" data-i18n="multiTool.undo"
@@ -181,7 +190,9 @@
 
           <button
             id="redo-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Redo"
+            data-i18n-title="multiTool.redo"
           >
             <i data-lucide="redo-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden lg:inline" data-i18n="multiTool.redo"
@@ -191,7 +202,9 @@
 
           <button
             id="reset-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Reset"
+            data-i18n-title="multiTool.reset"
           >
             <i data-lucide="refresh-ccw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden lg:inline" data-i18n="multiTool.reset"
@@ -210,7 +223,9 @@
 
           <button
             id="select-all-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Select All"
+            data-i18n-title="multiTool.selectAll"
           >
             <i data-lucide="check-square" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden lg:inline" data-i18n="multiTool.selectAll"
@@ -220,7 +235,9 @@
 
           <button
             id="deselect-all-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Deselect All"
+            data-i18n-title="multiTool.deselectAll"
           >
             <i data-lucide="square" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden lg:inline" data-i18n="multiTool.deselectAll"
@@ -238,7 +255,9 @@
           >
           <button
             id="bulk-rotate-left-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Left"
+            data-i18n-title="multiTool.rotateLeft"
           >
             <i data-lucide="rotate-ccw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden xl:inline" data-i18n="multiTool.rotateLeft"
@@ -248,7 +267,9 @@
 
           <button
             id="bulk-rotate-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Right"
+            data-i18n-title="multiTool.rotateRight"
           >
             <i data-lucide="rotate-cw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden xl:inline" data-i18n="multiTool.rotateRight"
@@ -266,7 +287,9 @@
           <!-- Duplicate / Split -->
           <button
             id="bulk-duplicate-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Duplicate"
+            data-i18n-title="multiTool.duplicate"
           >
             <i data-lucide="copy" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden xl:inline" data-i18n="multiTool.duplicate"
@@ -276,7 +299,9 @@
 
           <button
             id="bulk-split-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Split"
+            data-i18n-title="multiTool.split"
           >
             <i data-lucide="scissors" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden xl:inline" data-i18n="multiTool.split"
@@ -294,7 +319,9 @@
           <!-- Delete -->
           <button
             id="bulk-delete-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Delete"
+            data-i18n-title="multiTool.delete"
           >
             <i data-lucide="trash-2" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden xl:inline" data-i18n="multiTool.delete"
@@ -312,7 +339,9 @@
           >
           <button
             id="bulk-download-btn"
-            class="ui-button-secondary sm:gap-2 px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 text-xs sm:text-sm md:text-base"
+            class="ui-button-secondary sm:gap-2 ui-button-sm"
+            title="Download Selected"
+            data-i18n-title="multiTool.downloadSelected"
           >
             <i data-lucide="download" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span
@@ -322,7 +351,12 @@
             >
           </button>
 
-          <button id="export-pdf-btn" class="btn-gradient">
+          <button
+            id="export-pdf-btn"
+            class="btn-gradient ui-tool-primary ui-button-sm"
+            title="Export PDF"
+            data-i18n-title="multiTool.exportPdf"
+          >
             <i data-lucide="download" class="w-3 h-3 sm:w-4 sm:h-4"></i>
             <span class="hidden xl:inline" data-i18n="multiTool.exportPdf"
               >Export PDF</span
@@ -338,7 +372,7 @@
       >
         <div
           id="upload-area"
-          class="ui-panel ui-drop-zone hidden border-2 border-dashed ui-border rounded-lg p-6 sm:p-12 text-center max-w-full cursor-pointer"
+          class="ui-panel ui-drop-zone hidden border-2 border-dashed ui-border rounded-lg p-6 sm:p-12 text-center max-w-full cursor-pointer ui-tool-upload"
         >
           <i
             data-lucide="upload-cloud"
@@ -365,7 +399,7 @@
           />
           <button
             id="pdf-file-input-select-btn"
-            class="btn-gradient"
+            class="btn-gradient ui-tool-primary"
             data-i18n="multiTool.selectFiles"
           >
             Select Files
@@ -427,7 +461,7 @@
         <button
           id="modal-close-btn"
           data-i18n="tools:pdfMultiTool.close"
-          class="btn-gradient w-full"
+          class="btn-gradient ui-tool-primary w-full"
         >
           Close
         </button>

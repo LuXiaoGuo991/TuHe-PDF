@@ -95,11 +95,11 @@
     {{> navbar }}
     <div
       id="uploader"
-      class="min-h-screen flex items-center justify-center p-4 ui-bg-canvas"
+      class="ui-tool-shell min-h-screen flex items-center justify-center p-4 ui-bg-canvas"
     >
       <div
         id="tool-uploader"
-        class="ui-bg-surface rounded-xl shadow-xl p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
+        class="ui-tool-panel ui-bg-surface rounded-xl shadow-xl p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -117,7 +117,7 @@
         <!-- Drop Zone for Main PDF Upload -->
         <div
           id="drop-zone"
-          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-raised ui-hover-bg-raised transition-colors duration-300"
+          class="ui-tool-upload ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-raised ui-hover-bg-raised transition-colors duration-300"
         >
           <div class="flex flex-col items-center justify-center pt-5 pb-6">
             <i
@@ -263,10 +263,10 @@
             >
               PDF Bookmark Editor
             </h1>
-            <div class="flex gap-2 flex-wrap">
+            <div class="ui-tool-toolbar flex flex-wrap gap-2">
               <button
                 id="undo-btn"
-                class="ui-button-secondary px-3 py-2 text-sm disabled:cursor-not-allowed"
+                class="ui-button-secondary disabled:cursor-not-allowed ui-button-sm"
                 disabled
               >
                 <i data-lucide="undo-2" class="w-4 h-4"></i>
@@ -274,7 +274,7 @@
               </button>
               <button
                 id="redo-btn"
-                class="ui-button-secondary px-3 py-2 text-sm disabled:cursor-not-allowed"
+                class="ui-button-secondary disabled:cursor-not-allowed ui-button-sm"
                 disabled
               >
                 <i data-lucide="redo-2" class="w-4 h-4"></i>
@@ -282,25 +282,19 @@
               </button>
               <button
                 id="delete-all-btn"
-                class="ui-button-secondary px-3 py-2 text-sm"
+                class="ui-button-secondary ui-button-sm"
               >
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                 <span data-i18n="tools:editBookmarks.deleteAll"
                   >Delete All</span
                 >
               </button>
-              <button
-                id="reset-btn"
-                class="ui-button-secondary px-3 py-2 text-sm"
-              >
+              <button id="reset-btn" class="ui-button-secondary ui-button-sm">
                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 <span data-i18n="tools:editBookmarks.reset">Reset</span>
               </button>
 
-              <button
-                id="back-btn"
-                class="ui-button-secondary px-3 py-2 text-sm"
-              >
+              <button id="back-btn" class="ui-button-secondary ui-button-sm">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span data-i18n="tools:editBookmarks.backToTools"
                   >Back to Tools</span
@@ -335,12 +329,14 @@
           <div id="viewer-section" class="w-full lg:w-[50%] flex-shrink-0">
             <div class="ui-bg-light rounded-lg shadow-lg p-4">
               <div
-                class="flex flex-wrap items-center justify-between gap-2 mb-4"
+                class="ui-tool-toolbar flex flex-wrap items-center justify-between gap-2 mb-4"
               >
                 <div class="flex items-center gap-2">
                   <button
                     id="prev-page"
-                    class="ui-button-secondary px-3 py-2 text-sm"
+                    class="ui-button-secondary ui-button-sm ui-button-icon"
+                    title="Previous page"
+                    data-i18n-title="pagePreview.previousPage"
                   >
                     <i
                       data-lucide="chevron-left"
@@ -355,7 +351,9 @@
                   >
                   <button
                     id="next-page"
-                    class="ui-button-secondary px-3 py-2 text-sm"
+                    class="ui-button-secondary ui-button-sm ui-button-icon"
+                    title="Next page"
+                    data-i18n-title="pagePreview.nextPage"
                   >
                     <i
                       data-lucide="chevron-right"
@@ -377,7 +375,7 @@
                   />
                   <button
                     id="goto-btn"
-                    class="ui-button-secondary px-3 py-1 text-sm"
+                    class="ui-button-secondary ui-button-sm"
                   >
                     <span data-i18n="tools:editBookmarks.go">Go</span>
                   </button>
@@ -385,7 +383,7 @@
                 <div class="flex items-center gap-2">
                   <button
                     id="zoom-out-btn"
-                    class="ui-button-secondary px-3 py-2 text-sm"
+                    class="ui-button-secondary ui-button-sm ui-button-icon"
                     title="Zoom Out"
                     data-i18n-title="tools:editBookmarks.auto.87af1da361"
                   >
@@ -398,7 +396,7 @@
                   >
                   <button
                     id="zoom-in-btn"
-                    class="ui-button-secondary px-3 py-2 text-sm"
+                    class="ui-button-secondary ui-button-sm ui-button-icon"
                     title="Zoom In"
                     data-i18n-title="tools:editBookmarks.auto.e59ac86a75"
                   >
@@ -406,7 +404,7 @@
                   </button>
                   <button
                     id="zoom-fit-btn"
-                    class="ui-button-secondary px-3 py-1 text-sm"
+                    class="ui-button-secondary ui-button-sm"
                     title="Fit to Width"
                     data-i18n-title="tools:editBookmarks.fitToWidth"
                     data-i18n="tools:editBookmarks.auto.dab564d809"
@@ -431,7 +429,7 @@
                   </div>
                   <button
                     id="cancel-picking-btn"
-                    class="ui-button-secondary px-3 py-1 text-xs"
+                    class="ui-button-secondary ui-button-sm"
                     data-i18n="warning.cancel"
                   >
                     Cancel
@@ -491,7 +489,7 @@
                 />
                 <button
                   id="add-top-level-btn"
-                  class="w-full btn-gradient text-sm"
+                  class="w-full btn-gradient ui-tool-primary text-sm"
                 >
                   <i data-lucide="plus" class="w-4 h-4"></i>
                   <span data-i18n="tools:editBookmarks.addToPage"
@@ -534,7 +532,7 @@
                     <div class="flex gap-2">
                       <button
                         id="select-all-btn"
-                        class="ui-button-secondary flex-1 px-3 py-2 text-xs"
+                        class="ui-button-secondary flex-1 ui-button-sm"
                       >
                         <i data-lucide="check-square" class="w-3 h-3"></i>
                         <span data-i18n="tools:editBookmarks.selectAll"
@@ -543,7 +541,7 @@
                       </button>
                       <button
                         id="deselect-all-btn"
-                        class="ui-button-secondary flex-1 px-3 py-2 text-xs"
+                        class="ui-button-secondary flex-1 ui-button-sm"
                       >
                         <i data-lucide="square" class="w-3 h-3"></i>
                         <span data-i18n="tools:editBookmarks.deselectAll"
@@ -635,7 +633,7 @@
 
                     <button
                       id="batch-delete-btn"
-                      class="ui-button-secondary px-3 py-2 text-xs"
+                      class="ui-button-secondary ui-button-sm"
                     >
                       <i data-lucide="trash-2" class="w-3 h-3"></i>
                       <span data-i18n="tools:editBookmarks.deleteSelected"
@@ -649,7 +647,7 @@
               <div class="flex gap-2 mb-4">
                 <button
                   id="expand-all-btn"
-                  class="ui-button-secondary flex-1 px-3 py-2 hover:shadow-md text-sm"
+                  class="ui-button-secondary flex-1 ui-button-sm"
                 >
                   <i data-lucide="chevrons-down" class="w-4 h-4"></i>
                   <span data-i18n="tools:editBookmarks.expandAll"
@@ -658,7 +656,7 @@
                 </button>
                 <button
                   id="collapse-all-btn"
-                  class="ui-button-secondary flex-1 px-3 py-2 hover:shadow-md text-sm"
+                  class="ui-button-secondary flex-1 ui-button-sm"
                 >
                   <i data-lucide="chevrons-up" class="w-4 h-4"></i>
                   <span data-i18n="tools:editBookmarks.collapseAll"
@@ -671,7 +669,7 @@
                 <div class="relative">
                   <button
                     id="import-dropdown-btn"
-                    class="ui-button-secondary w-full px-3 py-2 hover:shadow-md text-sm"
+                    class="ui-button-secondary w-full ui-button-sm"
                   >
                     <i data-lucide="upload" class="w-4 h-4"></i>
                     <span data-i18n="tools:editBookmarks.importBtn"
@@ -685,7 +683,7 @@
                   >
                     <button
                       id="import-csv-btn"
-                      class="ui-button-secondary w-full px-3 py-2 text-sm text-left rounded-t-lg duration-150"
+                      class="ui-button-secondary w-full text-left rounded-t-lg duration-150 ui-button-sm ui-button-menu"
                     >
                       <i
                         data-lucide="file-text"
@@ -697,7 +695,7 @@
                     </button>
                     <button
                       id="import-json-btn"
-                      class="ui-button-secondary w-full px-3 py-2 text-sm text-left rounded-b-lg duration-150"
+                      class="ui-button-secondary w-full text-left rounded-b-lg duration-150 ui-button-sm ui-button-menu"
                     >
                       <i
                         data-lucide="braces"
@@ -713,7 +711,7 @@
                 <div class="relative">
                   <button
                     id="export-dropdown-btn"
-                    class="ui-button-secondary w-full px-3 py-2 hover:shadow-md text-sm"
+                    class="ui-button-secondary w-full ui-button-sm"
                   >
                     <i data-lucide="download" class="w-4 h-4"></i>
                     <span data-i18n="tools:editBookmarks.exportBtn"
@@ -727,7 +725,7 @@
                   >
                     <button
                       id="export-csv-btn"
-                      class="ui-button-secondary w-full px-3 py-2 text-sm text-left hover:ui-bg-surface rounded-t-lg"
+                      class="ui-button-secondary w-full text-left hover:ui-bg-surface rounded-t-lg ui-button-sm ui-button-menu"
                     >
                       <i data-lucide="file-text" class="w-4 h-4"></i>
                       <span data-i18n="tools:editBookmarks.exportCsvBtn"
@@ -736,7 +734,7 @@
                     </button>
                     <button
                       id="export-json-btn"
-                      class="ui-button-secondary w-full px-3 py-2 text-sm text-left hover:ui-bg-surface rounded-b-lg"
+                      class="ui-button-secondary w-full text-left hover:ui-bg-surface rounded-b-lg ui-button-sm ui-button-menu"
                     >
                       <i data-lucide="braces" class="w-4 h-4"></i>
                       <span data-i18n="tools:editBookmarks.exportJsonBtn"
@@ -764,14 +762,14 @@
               <div class="space-y-2">
                 <button
                   id="download-btn"
-                  class="w-full btn-gradient"
+                  class="w-full btn-gradient ui-tool-primary"
                   data-i18n="tools:editBookmarks.auto.5f197f4813"
                 >
                   Save PDF with Bookmarks
                 </button>
                 <button
                   id="extract-existing-btn"
-                  class="ui-button-secondary w-full px-4 py-2 rounded-xl shadow-sm hover:shadow-md"
+                  class="ui-button-secondary w-full px-4 py-2 rounded-xl shadow-sm"
                   data-i18n="tools:editBookmarks.auto.800c985bb1"
                 >
                   Extract Existing Bookmarks

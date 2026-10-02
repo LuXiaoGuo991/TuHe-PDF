@@ -99,11 +99,11 @@
 
     <div
       id="uploader"
-      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas"
+      class="ui-tool-shell min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas"
     >
       <div
         id="tool-uploader"
-        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
+        class="ui-tool-panel ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
       >
         <div class="merge-context-row mb-5">
           <div>
@@ -129,7 +129,7 @@
         <!-- Drop Zone for Main PDF Upload -->
         <div
           id="drop-zone"
-          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300"
+          class="ui-tool-upload ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300"
         >
           <div class="flex flex-col items-center justify-center pt-5 pb-6">
             <i
@@ -162,7 +162,7 @@
         </div>
 
         <!-- Control buttons for multi-file uploads -->
-        <div id="file-controls" class="hidden mt-4 flex gap-3">
+        <div id="file-controls" class="ui-tool-actions hidden mt-4 flex gap-3">
           <button id="add-more-btn" class="ui-button-secondary px-4 py-2">
             <i data-lucide="plus"></i>
             <span data-i18n="upload.addMore">Add More Files</span>
@@ -281,13 +281,15 @@
             </span>
           </label>
 
-          <button
-            id="process-btn"
-            class="btn-gradient w-full mt-6"
-            data-i18n="tools:mergePdf.processBtn"
-          >
-            Merge PDFs
-          </button>
+          <div class="ui-tool-actions mt-6">
+            <button
+              id="process-btn"
+              class="btn-gradient ui-tool-primary w-full"
+              data-i18n="tools:mergePdf.processBtn"
+            >
+              Merge PDFs
+            </button>
+          </div>
 
           <section
             id="merge-result"
@@ -304,7 +306,7 @@
             </div>
             <button
               id="download-result-btn"
-              class="btn-gradient"
+              class="btn-gradient ui-tool-primary"
               data-i18n="tools:mergePdf.downloadResult"
             >
               Download merged PDF

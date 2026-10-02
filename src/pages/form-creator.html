@@ -63,6 +63,84 @@
 
     <title>Create PDF Form - TuHe PDF</title>
     <link href="/src/css/styles.css" rel="stylesheet" />
+    <style>
+      #tool-container .tool-item[draggable='true'] {
+        min-height: var(--tool-control-height-sm);
+        padding: 0.375rem 0.75rem;
+        color: var(--color-text-primary);
+        background: color-mix(
+          in srgb,
+          var(--color-surface-raised) 68%,
+          transparent
+        );
+        border: 1px solid var(--tool-control-border);
+        border-radius: 0.5rem;
+        box-shadow: inset 0 1px 0 var(--glass-highlight);
+        font-size: 0.8125rem;
+        line-height: 1.25;
+      }
+
+      #tool-container .tool-item[draggable='true'] > span {
+        font-size: inherit;
+      }
+
+      #tool-container .tool-item[draggable='true']:hover,
+      #tool-container .tool-item[draggable='true'].ui-bg-action {
+        color: var(--color-on-action);
+        background: var(--color-action);
+        border-color: var(--color-action);
+      }
+
+      #propertiesPanel #deleteBtn {
+        min-height: var(--tool-control-height-md);
+        padding: 0.625rem 1rem;
+        color: var(--tool-danger-ink);
+        background: color-mix(
+          in srgb,
+          var(--color-danger) 10%,
+          var(--color-surface)
+        );
+        border: 1px solid var(--color-danger);
+        border-radius: var(--tool-control-radius);
+        font-size: 0.875rem;
+        line-height: 1.25;
+        cursor: pointer;
+      }
+
+      #propertiesPanel #deleteBtn:hover:not(:disabled) {
+        background: color-mix(
+          in srgb,
+          var(--color-danger) 16%,
+          var(--color-surface)
+        );
+      }
+
+      #propertiesPanel #deleteBtn:active:not(:disabled) {
+        box-shadow: inset 0 0 0 1px currentColor;
+      }
+
+      #propertiesPanel #deleteBtn:disabled {
+        color: var(--color-text-tertiary);
+        background: var(--color-surface-sunken);
+        border-color: var(--color-border-subtle);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+
+      #propertiesPanel
+        :is(#deleteBtn, #propMultilineBtn, #propCheckedBtn):focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 3px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #tool-container .tool-item[draggable='true'],
+        #propertiesPanel :is(#deleteBtn, #propMultilineBtn, #propCheckedBtn),
+        #propertiesPanel :is(#propMultilineBtn, #propCheckedBtn) > span {
+          transition: none;
+        }
+      }
+    </style>
 
     <!-- Web App Manifest -->
     <link rel="manifest" href="/site.webmanifest" />
@@ -99,11 +177,13 @@
       class="ui-input hidden"
     />
 
-    <div class="min-h-screen flex items-center justify-center p-4 ui-bg-canvas">
+    <div
+      class="min-h-screen flex items-center justify-center p-4 ui-bg-canvas ui-tool-shell"
+    >
       <!-- Upload Area (shown initially) -->
       <div
         id="upload-area"
-        class="ui-panel ui-drop-zone ui-bg-surface rounded-xl shadow-xl p-6 max-w-5xl w-full ui-text-primary border ui-border-subtle"
+        class="ui-panel ui-bg-surface rounded-xl shadow-xl p-6 max-w-5xl w-full ui-text-primary border ui-border-subtle ui-tool-panel"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -119,7 +199,7 @@
         </p>
 
         <div
-          class="relative flex flex-col items-center justify-center w-full h-44 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-raised ui-hover-bg-raised transition-colors duration-300"
+          class="relative flex flex-col items-center justify-center w-full h-44 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-raised ui-hover-bg-raised transition-colors duration-300 ui-tool-upload ui-panel ui-drop-zone"
           id="dropZone"
         >
           <div class="flex flex-col items-center justify-center pt-5 pb-6">
@@ -268,7 +348,7 @@
 
             <button
               id="confirmBlankBtn"
-              class="btn-gradient w-full"
+              class="btn-gradient ui-tool-primary w-full"
               data-i18n="tools:createPdfForm.auto.1d581357bc"
             >
               Start Creating
@@ -280,7 +360,7 @@
       <!-- Tool Container (hidden initially) -->
       <div
         id="tool-container"
-        class="ui-bg-surface rounded-xl shadow-xl p-6 w-full ui-text-primary border ui-border-subtle hidden"
+        class="ui-bg-surface rounded-xl shadow-xl p-6 w-full ui-text-primary border ui-border-subtle hidden ui-tool-panel"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -344,15 +424,17 @@
           <main class="flex-1 order-1 lg:order-2 min-w-0">
             <!-- Page Management Toolbar -->
             <div
-              class="ui-bg-raised rounded-lg p-3 mb-4 flex flex-wrap gap-2 justify-center md:justify-between items-center overflow-hidden sticky top-16 z-20"
+              class="ui-tool-toolbar ui-bg-raised rounded-lg p-3 mb-4 flex flex-wrap gap-2 justify-center md:justify-between items-center sticky top-16 z-20"
             >
               <div
                 class="flex flex-wrap items-center justify-center gap-2 min-w-0"
               >
                 <button
                   id="prevPageBtn"
-                  class="ui-button-secondary p-2 disabled:cursor-not-allowed"
+                  class="ui-button-secondary disabled:cursor-not-allowed ui-button-sm ui-button-icon"
                   disabled
+                  title="Previous page"
+                  data-i18n-title="pagePreview.previousPage"
                 >
                   <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </button>
@@ -364,8 +446,10 @@
                 >
                 <button
                   id="nextPageBtn"
-                  class="ui-button-secondary p-2 disabled:cursor-not-allowed"
+                  class="ui-button-secondary disabled:cursor-not-allowed ui-button-sm ui-button-icon"
                   disabled
+                  title="Next page"
+                  data-i18n-title="pagePreview.nextPage"
                 >
                   <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 </button>
@@ -385,7 +469,7 @@
                   />
                   <button
                     id="gotoPageBtn"
-                    class="ui-button-secondary px-2 py-1 text-sm"
+                    class="ui-button-secondary ui-button-sm"
                     data-i18n="tools:createPdfForm.goToBtn"
                   >
                     Go
@@ -429,7 +513,7 @@
                   />
                   <button
                     id="toggleGridBtn"
-                    class="ui-button-secondary p-1"
+                    class="ui-button-secondary ui-button-sm ui-button-icon"
                     title="Toggle Grid"
                     data-i18n-title="tools:createPdfForm.auto.605a6e91fb"
                   >
@@ -437,12 +521,17 @@
                   </button>
                 </div>
               </div>
-              <div class="flex items-center justify-center gap-2">
-                <button id="resetBtn" class="ui-button-secondary p-2 px-3">
+              <div
+                class="ui-tool-toolbar flex flex-wrap items-center justify-center gap-2"
+              >
+                <button id="resetBtn" class="ui-button-secondary ui-button-sm">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                   <span class="text-sm" data-i18n="multiTool.reset">Reset</span>
                 </button>
-                <button id="addPageBtn" class="ui-button-secondary px-3 py-2">
+                <button
+                  id="addPageBtn"
+                  class="ui-button-secondary ui-button-sm"
+                >
                   <i data-lucide="file-plus" class="w-4 h-4"></i>
                   <span
                     class="text-sm"
@@ -633,7 +722,10 @@
             </div>
 
             <!-- Download Button -->
-            <button id="downloadBtn" class="btn-gradient w-full">
+            <button
+              id="downloadBtn"
+              class="btn-gradient ui-tool-primary w-full"
+            >
               <span data-i18n="tools:createPdfForm.auto.fd37c215ff"
                 >Download PDF Form</span
               >
@@ -893,7 +985,7 @@
           </p>
           <button
             id="errorModalClose"
-            class="btn-gradient w-full"
+            class="btn-gradient ui-tool-primary w-full"
             data-i18n="preview.close"
           >
             Close

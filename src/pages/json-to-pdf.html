@@ -93,10 +93,12 @@
   <body class="phase2-tool-page antialiased ui-bg-canvas">
     {{> navbar }}
 
-    <div class="min-h-screen flex items-center justify-center p-4 ui-bg-canvas">
+    <div
+      class="min-h-screen flex flex-col items-center justify-start p-4 ui-bg-canvas ui-tool-shell"
+    >
       <div
         id="tool-uploader"
-        class="ui-bg-surface rounded-xl shadow-xl p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
+        class="ui-bg-surface rounded-xl shadow-xl p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle ui-tool-panel"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -120,7 +122,7 @@
 
         <div class="upload-section mb-6">
           <div
-            class="relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-raised ui-hover-bg-raised transition-colors duration-300"
+            class="ui-panel ui-drop-zone ui-tool-upload relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-raised ui-hover-bg-raised transition-colors duration-300"
           >
             <div class="flex flex-col items-center justify-center pt-5 pb-6">
               <i
@@ -161,7 +163,7 @@
           <button
             id="convertBtn"
             disabled
-            class="btn-gradient w-full mt-6"
+            class="btn-gradient ui-tool-primary w-full mt-6"
             data-i18n="tools:convertToPdf"
           >
             Convert to PDF

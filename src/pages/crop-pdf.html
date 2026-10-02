@@ -104,11 +104,11 @@
 
     <div
       id="uploader"
-      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas"
+      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas ui-tool-shell"
     >
       <div
         id="tool-uploader"
-        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
+        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle ui-tool-panel"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -123,7 +123,7 @@
         <!-- Drop Zone -->
         <div
           id="drop-zone"
-          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300"
+          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300 ui-tool-upload"
         >
           <div class="flex flex-col items-center justify-center pt-5 pb-6">
             <i
@@ -170,7 +170,7 @@
           <div id="page-nav" class="flex items-center gap-2">
             <button
               id="prev-page"
-              class="ui-button-secondary p-2"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               title="Previous Page"
               data-i18n-title="tools:cropPdf.auto.27e16676ef"
               disabled
@@ -185,7 +185,7 @@
             >
             <button
               id="next-page"
-              class="ui-button-secondary p-2"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               title="Next Page"
               data-i18n-title="tools:cropPdf.auto.5e92f5f19e"
               disabled
@@ -232,7 +232,7 @@
 
         <button
           id="crop-button"
-          class="btn-gradient w-full mt-6"
+          class="btn-gradient ui-tool-primary w-full mt-6"
           disabled
           data-i18n="tools:cropPdf.auto.396dcd0756"
         >
@@ -276,7 +276,11 @@
           Alert
         </h3>
         <p id="alert-message" class="ui-text-secondary mb-6"></p>
-        <button id="alert-ok" class="btn-gradient w-full" data-i18n="alert.ok">
+        <button
+          id="alert-ok"
+          class="btn-gradient ui-tool-primary w-full"
+          data-i18n="alert.ok"
+        >
           OK
         </button>
       </div>

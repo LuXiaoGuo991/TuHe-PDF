@@ -692,11 +692,11 @@
 
     <div
       id="uploader"
-      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas"
+      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas ui-tool-shell"
     >
       <div
         id="tool-uploader"
-        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-[96rem] w-full ui-text-primary border ui-border-subtle"
+        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-[96rem] w-full ui-text-primary border ui-border-subtle ui-tool-panel"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -715,7 +715,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div
             id="drop-zone-1"
-            class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300"
+            class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300 ui-tool-upload"
           >
             <div
               id="file-display-1"
@@ -747,7 +747,7 @@
           </div>
           <div
             id="drop-zone-2"
-            class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300"
+            class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300 ui-tool-upload"
           >
             <div
               id="file-display-2"
@@ -783,11 +783,11 @@
         <div id="compare-viewer" class="hidden">
           <!-- Toolbar -->
           <div
-            class="flex flex-wrap items-center gap-3 mb-3 p-2 ui-bg-canvas rounded-lg border ui-border-subtle"
+            class="ui-tool-toolbar flex flex-wrap items-center gap-3 mb-3 p-3 ui-bg-canvas rounded-lg border ui-border-subtle"
           >
             <button
               id="prev-page-compare"
-              class="ui-button-secondary p-1.5"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               disabled
               title="Previous page"
               data-i18n-title="tools:comparePdfs.prevPage"
@@ -800,7 +800,7 @@
             </span>
             <button
               id="next-page-compare"
-              class="ui-button-secondary p-1.5"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               disabled
               title="Next page"
               data-i18n-title="tools:comparePdfs.nextPage"
@@ -831,7 +831,7 @@
 
             <button
               id="prev-change-btn"
-              class="ui-button-secondary px-2.5 py-1 text-xs"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               disabled
               title="Previous change"
               data-i18n-title="tools:comparePdfs.prevChange"
@@ -840,7 +840,7 @@
             </button>
             <button
               id="next-change-btn"
-              class="ui-button-secondary px-2.5 py-1 text-xs"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               disabled
               title="Next change"
               data-i18n-title="tools:comparePdfs.nextChange"
@@ -852,7 +852,7 @@
 
             <button
               id="zoom-out-btn"
-              class="ui-button-secondary p-1.5"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               title="Zoom out"
               data-i18n-title="tools:comparePdfs.auto.a4ae4b24a1"
             >
@@ -865,7 +865,7 @@
             >
             <button
               id="zoom-in-btn"
-              class="ui-button-secondary p-1.5"
+              class="ui-button-secondary ui-button-sm ui-button-icon"
               title="Zoom in"
               data-i18n-title="tools:comparePdfs.auto.4fc05f2763"
             >
@@ -873,7 +873,7 @@
             </button>
             <button
               id="zoom-reset-btn"
-              class="ui-button-secondary px-2.5 py-1 text-xs"
+              class="ui-button-secondary ui-button-sm"
               title="Reset zoom to fit"
               data-i18n-title="tools:comparePdfs.resetZoom"
               data-i18n="tools:comparePdfs.auto.dab564d809"
@@ -902,7 +902,7 @@
               </div>
               <button
                 id="flicker-btn"
-                class="ui-button-secondary px-2.5 py-1 text-xs"
+                class="ui-button-secondary ui-button-sm"
                 data-i18n="tools:comparePdfs.flicker"
               >
                 Flicker
@@ -959,7 +959,7 @@
             <div class="relative" id="export-dropdown-wrapper">
               <button
                 id="export-dropdown-btn"
-                class="btn-gradient !px-3 !py-1.5 text-xs"
+                class="btn-gradient ui-tool-primary ui-button-sm"
                 disabled
               >
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
@@ -979,7 +979,7 @@
                 </div>
                 <button
                   data-export-mode="overlay"
-                  class="ui-button-secondary export-menu-item export-menu-item-overlay w-full px-3 py-2 text-sm text-left hidden"
+                  class="ui-button-secondary export-menu-item export-menu-item-overlay w-full text-left hidden ui-button-sm ui-button-menu"
                 >
                   <i data-lucide="layers" class="w-4 h-4 ui-text-secondary"></i>
                   <span data-i18n="tools:comparePdfs.overlayView"
@@ -988,7 +988,7 @@
                 </button>
                 <button
                   data-export-mode="split"
-                  class="ui-button-secondary export-menu-item export-menu-item-side w-full px-3 py-2 text-sm text-left"
+                  class="ui-button-secondary export-menu-item export-menu-item-side w-full text-left ui-button-sm ui-button-menu"
                 >
                   <i
                     data-lucide="columns-2"
@@ -1000,7 +1000,7 @@
                 </button>
                 <button
                   data-export-mode="alternating"
-                  class="ui-button-secondary export-menu-item export-menu-item-side w-full px-3 py-2 text-sm text-left"
+                  class="ui-button-secondary export-menu-item export-menu-item-side w-full text-left ui-button-sm ui-button-menu"
                 >
                   <i data-lucide="layers" class="w-4 h-4 ui-text-secondary"></i>
                   <span data-i18n="tools:comparePdfs.alternating"
@@ -1009,7 +1009,7 @@
                 </button>
                 <button
                   data-export-mode="left"
-                  class="ui-button-secondary export-menu-item export-menu-item-side w-full px-3 py-2 text-sm text-left"
+                  class="ui-button-secondary export-menu-item export-menu-item-side w-full text-left ui-button-sm ui-button-menu"
                 >
                   <i
                     data-lucide="columns-2"
@@ -1021,7 +1021,7 @@
                 </button>
                 <button
                   data-export-mode="right"
-                  class="ui-button-secondary export-menu-item export-menu-item-side w-full px-3 py-2 text-sm text-left"
+                  class="ui-button-secondary export-menu-item export-menu-item-side w-full text-left ui-button-sm ui-button-menu"
                 >
                   <i
                     data-lucide="columns-2"
@@ -1111,7 +1111,7 @@
                   </div>
                   <button
                     id="filter-removed"
-                    class="ui-button-secondary compare-pill removed"
+                    class="compare-pill removed ui-button-sm"
                   >
                     <span class="compare-change-dot removed"></span>
                     <span id="summary-removed-count">0</span>
@@ -1119,7 +1119,7 @@
                   </button>
                   <button
                     id="filter-added"
-                    class="ui-button-secondary compare-pill added"
+                    class="compare-pill added ui-button-sm"
                   >
                     <span class="compare-change-dot added"></span>
                     <span id="summary-added-count">0</span>
@@ -1127,7 +1127,7 @@
                   </button>
                   <button
                     id="filter-modified"
-                    class="ui-button-secondary compare-pill modified"
+                    class="compare-pill modified ui-button-sm"
                   >
                     <span class="compare-change-dot modified"></span>
                     <span id="summary-modified-count">0</span>
@@ -1135,7 +1135,7 @@
                   </button>
                   <button
                     id="filter-moved"
-                    class="ui-button-secondary compare-pill moved"
+                    class="compare-pill moved ui-button-sm"
                   >
                     <span class="compare-change-dot moved"></span>
                     <span id="summary-moved-count">0</span>
@@ -1143,7 +1143,7 @@
                   </button>
                   <button
                     id="filter-style-changed"
-                    class="ui-button-secondary compare-pill style-changed"
+                    class="compare-pill style-changed ui-button-sm"
                   >
                     <span class="compare-change-dot style-changed"></span>
                     <span id="summary-style-changed-count">0</span>
@@ -1159,28 +1159,28 @@
                   </div>
                   <button
                     id="category-text"
-                    class="ui-button-secondary compare-pill category active"
+                    class="compare-pill category active ui-button-sm"
                   >
                     <span id="category-count-text">0</span>
                     <span data-i18n="tools:comparePdfs.text">Text</span>
                   </button>
                   <button
                     id="category-image"
-                    class="ui-button-secondary compare-pill category active"
+                    class="compare-pill category active ui-button-sm"
                   >
                     <span id="category-count-image">0</span>
                     <span data-i18n="tools:comparePdfs.images">Images</span>
                   </button>
                   <button
                     id="category-header-footer"
-                    class="ui-button-secondary compare-pill category active"
+                    class="compare-pill category active ui-button-sm"
                   >
                     <span id="category-count-header-footer">0</span>
                     <span data-i18n="tools:comparePdfs.headers">Headers</span>
                   </button>
                   <button
                     id="category-annotation"
-                    class="ui-button-secondary compare-pill category active"
+                    class="compare-pill category active ui-button-sm"
                   >
                     <span id="category-count-annotation">0</span>
                     <span data-i18n="tools:comparePdfs.annotations"
@@ -1189,7 +1189,7 @@
                   </button>
                   <button
                     id="category-formatting"
-                    class="ui-button-secondary compare-pill category active"
+                    class="compare-pill category active ui-button-sm"
                   >
                     <span id="category-count-formatting">0</span>
                     <span data-i18n="tools:comparePdfs.formatting"
@@ -1198,7 +1198,7 @@
                   </button>
                   <button
                     id="category-background"
-                    class="ui-button-secondary compare-pill category active"
+                    class="compare-pill category active ui-button-sm"
                   >
                     <span id="category-count-background">0</span>
                     <span data-i18n="tools:comparePdfs.backgrounds"
@@ -1259,7 +1259,11 @@
           Alert
         </h3>
         <p id="alert-message" class="ui-text-secondary mb-6"></p>
-        <button id="alert-ok" class="btn-gradient w-full" data-i18n="alert.ok">
+        <button
+          id="alert-ok"
+          class="btn-gradient ui-tool-primary w-full"
+          data-i18n="alert.ok"
+        >
           OK
         </button>
       </div>

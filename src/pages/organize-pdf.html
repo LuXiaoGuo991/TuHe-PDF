@@ -99,11 +99,11 @@
 
     <div
       id="uploader"
-      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas"
+      class="min-h-screen flex flex-col items-center justify-start py-12 p-4 ui-bg-canvas ui-tool-shell"
     >
       <div
         id="tool-uploader"
-        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle"
+        class="ui-bg-surface rounded-xl shadow-xl px-4 py-8 md:p-8 max-w-2xl w-full ui-text-primary border ui-border-subtle ui-tool-panel"
       >
         <h1
           class="text-2xl font-bold ui-text-primary mb-2"
@@ -121,7 +121,7 @@
         <!-- Drop Zone -->
         <div
           id="drop-zone"
-          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300"
+          class="ui-panel ui-drop-zone relative flex flex-col items-center justify-center w-full h-48 md:h-64 border-2 border-dashed ui-border rounded-xl cursor-pointer ui-bg-canvas ui-hover-bg-raised transition-colors duration-300 ui-tool-upload"
         >
           <div class="flex flex-col items-center justify-center pt-5 pb-6">
             <i
@@ -179,16 +179,16 @@
               data-i18n="labels.pageOrder"
               >Page Order (comma-separated)</label
             >
-            <div class="flex gap-3">
+            <div class="ui-tool-toolbar flex flex-wrap gap-3">
               <input
                 type="text"
                 id="page-order-input"
-                class="ui-input flex-1 ui-bg-canvas ui-text-primary rounded-lg px-3 py-2.5 text-sm focus:ring-2 ui-focus-ring ui-focus-ring border ui-border ui-placeholder-muted"
+                class="ui-input flex-1 min-w-0 ui-bg-canvas ui-text-primary rounded-lg px-3 py-2.5 text-sm focus:ring-2 ui-focus-ring ui-focus-ring border ui-border ui-placeholder-muted"
                 placeholder="e.g., 3,1,4,2"
               />
               <button
                 id="apply-order-btn"
-                class="btn-gradient whitespace-nowrap !px-5 !py-2.5 text-sm"
+                class="ui-button-secondary ui-button-sm"
                 data-i18n="tools:duplicateOrganize.auto.f0e46c80c1"
               >
                 Apply Order
@@ -199,7 +199,7 @@
 
         <button
           id="process-btn"
-          class="hidden btn-gradient w-full mt-6"
+          class="hidden btn-gradient ui-tool-primary w-full mt-6"
           data-i18n="tools:duplicateOrganize.saveChanges"
         >
           Save Changes
@@ -238,7 +238,11 @@
           Alert
         </h3>
         <p id="alert-message" class="ui-text-secondary mb-6"></p>
-        <button id="alert-ok" class="btn-gradient w-full" data-i18n="alert.ok">
+        <button
+          id="alert-ok"
+          class="btn-gradient ui-tool-primary w-full"
+          data-i18n="alert.ok"
+        >
           OK
         </button>
       </div>

@@ -244,6 +244,86 @@
       .wf-dot-pulse {
         animation: wf-dot-pulse 1.2s ease-in-out infinite;
       }
+
+      /* 动态上传、解锁与模板加载按钮；布尔开关不使用 hover 类。 */
+      #settings-content
+        button:is(
+          .ui-bg-raised.ui-hover-bg-raised,
+          .ui-bg-action.ui-hover-bg-action
+        ),
+      #load-template-list button.ui-bg-action {
+        min-height: var(--tool-control-height-sm);
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--tool-control-border);
+        border-radius: 0.5rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.25;
+        transition:
+          background-color 160ms ease,
+          border-color 160ms ease;
+      }
+
+      #settings-content button.ui-bg-raised.ui-hover-bg-raised {
+        color: var(--color-text-primary);
+        background: color-mix(
+          in srgb,
+          var(--color-surface-raised) 68%,
+          transparent
+        );
+      }
+
+      #settings-content
+        button.ui-bg-raised.ui-hover-bg-raised:hover:not(:disabled) {
+        background: var(--color-surface-raised);
+        border-color: var(--color-action-hover);
+      }
+
+      #settings-content button.ui-bg-action.ui-hover-bg-action,
+      #load-template-list button.ui-bg-action {
+        color: var(--color-on-action);
+        background: var(--color-action);
+        border-color: var(--color-action);
+      }
+
+      #settings-content
+        button.ui-bg-action.ui-hover-bg-action:hover:not(:disabled),
+      #load-template-list button.ui-bg-action:hover:not(:disabled) {
+        background: var(--color-action-hover);
+        border-color: var(--color-action-hover);
+      }
+
+      #settings-content button:focus-visible,
+      #load-template-list button:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 3px;
+      }
+
+      #settings-content
+        button:is(
+          .ui-bg-raised.ui-hover-bg-raised,
+          .ui-bg-action.ui-hover-bg-action
+        ):disabled,
+      #load-template-list button.ui-bg-action:disabled {
+        color: var(--color-text-tertiary);
+        background: var(--color-surface-sunken);
+        border-color: var(--color-border-subtle);
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #settings-content button,
+        #settings-content button > span,
+        #load-template-list button {
+          transition: none;
+        }
+
+        .wf-bar-slide,
+        .wf-dot-pulse {
+          animation: none;
+        }
+      }
     </style>
   </head>
 
@@ -287,15 +367,22 @@
         <!-- Top Toolbar -->
         <div
           id="workflow-toolbar"
-          class="h-11 ui-bg-surface border-b ui-border-subtle flex items-center px-2 md:px-4 gap-1.5 md:gap-2 flex-shrink-0"
+          class="ui-tool-toolbar min-h-14 ui-bg-surface border-b ui-border-subtle flex flex-wrap items-center px-2 py-2 md:px-4 gap-2 flex-shrink-0"
         >
           <button
             id="toolbox-toggle"
-            class="ui-button-secondary md:hidden p-1.5"
+            class="ui-button-secondary md:hidden ui-button-sm ui-button-icon"
+            title="Nodes"
+            data-i18n-title="tools:pdfWorkflow.nodes"
           >
             <i class="ph ph-plus-circle text-lg"></i>
           </button>
-          <button id="run-btn" class="btn-gradient !px-4 !py-1.5 text-sm">
+          <button
+            id="run-btn"
+            class="btn-gradient ui-tool-primary ui-button-sm"
+            title="Run"
+            data-i18n-title="tools:pdfWorkflow.run"
+          >
             <i class="ph ph-play text-base"></i>
             <span class="hidden md:inline" data-i18n="tools:pdfWorkflow.run"
               >Run</span
@@ -303,7 +390,9 @@
           </button>
           <button
             id="clear-btn"
-            class="ui-button-secondary px-2.5 md:px-3 py-1.5 text-sm"
+            class="ui-button-secondary ui-button-sm"
+            title="Clear"
+            data-i18n-title="tools:pdfWorkflow.clear"
           >
             <i class="ph ph-trash text-base md:hidden"></i>
             <span class="hidden md:inline" data-i18n="tools:pdfWorkflow.clear"
@@ -313,7 +402,9 @@
           <div class="flex-1"></div>
           <button
             id="save-btn"
-            class="ui-button-secondary px-2.5 md:px-3 py-1.5 text-sm"
+            class="ui-button-secondary ui-button-sm"
+            title="Save"
+            data-i18n-title="tools:pdfWorkflow.save"
           >
             <i class="ph ph-floppy-disk text-sm"></i>
             <span class="hidden md:inline" data-i18n="tools:pdfWorkflow.save"
@@ -322,7 +413,9 @@
           </button>
           <button
             id="load-btn"
-            class="ui-button-secondary px-2.5 md:px-3 py-1.5 text-sm"
+            class="ui-button-secondary ui-button-sm"
+            title="Load"
+            data-i18n-title="tools:pdfWorkflow.load"
           >
             <i class="ph ph-folder-open text-sm"></i>
             <span class="hidden md:inline" data-i18n="tools:pdfWorkflow.load"
@@ -331,7 +424,9 @@
           </button>
           <button
             id="export-btn"
-            class="ui-button-secondary px-2.5 md:px-3 py-1.5 text-sm"
+            class="ui-button-secondary ui-button-sm"
+            title="Export"
+            data-i18n-title="tools:pdfWorkflow.export"
           >
             <i class="ph ph-export text-sm"></i>
             <span class="hidden md:inline" data-i18n="tools:pdfWorkflow.export"
@@ -340,7 +435,9 @@
           </button>
           <button
             id="import-btn"
-            class="ui-button-secondary px-2.5 md:px-3 py-1.5 text-sm"
+            class="ui-button-secondary ui-button-sm"
+            title="Import"
+            data-i18n-title="tools:pdfWorkflow.import"
           >
             <i class="ph ph-download-simple text-sm"></i>
             <span class="hidden md:inline" data-i18n="tools:pdfWorkflow.import"
@@ -385,7 +482,12 @@
           >
             Settings
           </h2>
-          <button id="close-settings" class="ui-button-secondary">
+          <button
+            id="close-settings"
+            class="ui-button-secondary ui-button-sm ui-button-icon"
+            title="Close"
+            data-i18n-title="preview.close"
+          >
             <i class="ph ph-x text-base"></i>
           </button>
         </div>
@@ -460,7 +562,7 @@
           <button
             id="save-template-confirm"
             data-i18n="tools:pdfWorkflow.save"
-            class="btn-gradient flex-1"
+            class="btn-gradient ui-tool-primary flex-1"
           >
             Save
           </button>
@@ -527,7 +629,9 @@
           Alert
         </h3>
         <p id="alert-message" class="ui-text-secondary text-sm mb-6"></p>
-        <button id="alert-ok" class="btn-gradient w-full">OK</button>
+        <button id="alert-ok" class="btn-gradient ui-tool-primary w-full">
+          OK
+        </button>
       </div>
     </div>
 
@@ -571,7 +675,7 @@
           <button
             id="pdf-password-unlock"
             data-i18n="passwordPrompt.unlock"
-            class="btn-gradient flex-1"
+            class="btn-gradient ui-tool-primary flex-1"
           >
             Unlock
           </button>
