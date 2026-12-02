@@ -48,6 +48,12 @@ export interface CompareRenderContext {
   viewMode: CompareViewMode;
   zoomLevel: number;
   showLoader: (message: string, percent?: number) => void;
+  /**
+   * 上屏渲染的代际令牌（单调递增）。同一 canvas 上只允许最新一代渲染；
+   * 旧一代调用直接放弃，避免 resize 等触发的并发 render() 竞争与旧轮次回写。
+   * 离屏渲染（无 renderTargets）不使用该字段。
+   */
+  renderToken?: number;
 }
 
 export interface CompareRectangle {

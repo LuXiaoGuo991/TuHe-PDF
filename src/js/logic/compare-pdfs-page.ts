@@ -642,7 +642,7 @@ async function renderBothPages() {
   const container1 = panel1;
   const container2 = pageState.viewMode === 'overlay' ? panel1 : panel2;
 
-  const ctx = getRenderContext();
+  const ctx = { ...getRenderContext(), renderToken: gen };
 
   const comparison = await computeComparisonForPair(
     pageState.pdfDoc1,

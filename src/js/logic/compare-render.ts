@@ -33,6 +33,25 @@ export function getElement<T extends HTMLElement>(id: string) {
   return document.getElementById(id) as T | null;
 }
 
+/**
+ * 同一上屏 canvas 同时只允许一个 PDF.js 渲染任务，否则并发 render() 会抛
+ * "Cannot use the same canvas during multiple render() operations"。
+ * 这里登记每块 canvas 当前占位的渲染及其代际令牌：
+ * - 新代际进入时取消旧任务并接管 canvas；
+ * - 旧代际迟到时（如被取代一轮的右页渲染晚于新一轮启动）直接放弃，不得反向取消新渲染。
+ * 令牌来自 ctx.renderToken（renderBothPages 的 renderGeneration）；
+ * 未提供时用模块内自增序号兜底（直接调用/测试场景，不与页面令牌混用）。
+ */
+interface ActiveCanvasRender {
+  token: number;
+  task: pdfjsLib.RenderTask | null;
+}
+const activeCanvasRenders = new WeakMap<
+  HTMLCanvasElement,
+  ActiveCanvasRender
+>();
+let anonymousRenderToken = 0;
+
 export function clearCanvas(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('2d');
   canvas.width = 1;
@@ -45,6 +64,11 @@ export function renderMissingPage(
   placeholderId: string,
   message: string
 ) {
+  const active = activeCanvasRenders.get(canvas);
+  if (active) {
+    active.task?.cancel();
+    activeCanvasRenders.delete(canvas);
+  }
   clearCanvas(canvas);
   const placeholder = getElement<HTMLDivElement>(placeholderId);
   if (placeholder) {
@@ -234,6 +258,22 @@ export async function renderPage(
   caches: CompareCaches,
   ctx: CompareRenderContext
 ): Promise<RenderedPage> {
+  // 被取代/被取消的渲染按「页不存在」同构返回（model:null, exists:false），
+  // 上层 renderBothPages 的代际检查会丢弃整轮结果，不会回写 UI。
+  const staleResult: RenderedPage = { model: null, exists: false };
+  const token = ctx.renderToken ?? ++anonymousRenderToken;
+  const previous = activeCanvasRenders.get(canvas);
+  if (previous && previous.token > token) {
+    return staleResult;
+  }
+  const active: ActiveCanvasRender = { token, task: null };
+  activeCanvasRenders.set(canvas, active);
+  if (previous?.task) {
+    previous.task.cancel();
+    await previous.task.promise.catch((): undefined => undefined);
+  }
+  const isCurrent = () => activeCanvasRenders.get(canvas) === active;
+
   if (pageNum > pdfDoc.numPages) {
     renderMissingPage(
       canvas,
@@ -244,10 +284,11 @@ export async function renderPage(
         { page: pageNum }
       )
     );
-    return { model: null, exists: false };
+    return staleResult;
   }
 
   const page = await pdfDoc.getPage(pageNum);
+  if (!isCurrent()) return staleResult;
 
   const targetScale = getRenderScale(
     page,
@@ -275,59 +316,78 @@ export async function renderPage(
     canvasContext: canvas.getContext('2d')!,
     viewport: hiResViewport,
     canvas,
-  }).promise;
+  });
+  active.task = renderTask;
 
-  const [model] = await Promise.all([modelPromise, renderTask]);
+  try {
+    const [model] = await Promise.all([modelPromise, renderTask.promise]);
+    if (!isCurrent()) return staleResult;
 
-  let finalModel = model;
+    let finalModel = model;
 
-  if (!cachedModel && ctx.useOcr && shouldUseOcrForModel(model)) {
-    const ocrKey = getOcrCacheKey(cacheKeyPrefix, pageNum);
-    const cachedOcr = caches.ocrModelCache.get(ocrKey);
-    if (cachedOcr) {
-      finalModel = rescalePageModel(
-        cachedOcr.model,
-        cachedOcr.width,
-        cachedOcr.height,
-        scaledViewport.width,
-        scaledViewport.height
-      );
-      finalModel.pageNumber = pageNum;
-    } else {
-      ctx.showLoader(
-        translate(
-          'tools:comparePdfs.ocrRunning',
-          `Running OCR on page ${pageNum}...`,
-          { page: pageNum }
-        )
-      );
-      const ocrModel = await recognizePageCanvas(
-        canvas,
-        ctx.ocrLanguage,
-        function (status, progress) {
-          ctx.showLoader(
-            translate('tools:comparePdfs.ocrProgress', `OCR: ${status}`, {
-              status,
-            }),
-            progress * 100
-          );
-        }
-      );
-      finalModel = {
-        ...ocrModel,
-        pageNumber: pageNum,
-      };
-      caches.ocrModelCache.set(ocrKey, {
-        model: finalModel,
-        width: scaledViewport.width,
-        height: scaledViewport.height,
-      });
+    if (!cachedModel && ctx.useOcr && shouldUseOcrForModel(model)) {
+      const ocrKey = getOcrCacheKey(cacheKeyPrefix, pageNum);
+      const cachedOcr = caches.ocrModelCache.get(ocrKey);
+      if (cachedOcr) {
+        finalModel = rescalePageModel(
+          cachedOcr.model,
+          cachedOcr.width,
+          cachedOcr.height,
+          scaledViewport.width,
+          scaledViewport.height
+        );
+        finalModel.pageNumber = pageNum;
+      } else {
+        ctx.showLoader(
+          translate(
+            'tools:comparePdfs.ocrRunning',
+            `Running OCR on page ${pageNum}...`,
+            { page: pageNum }
+          )
+        );
+        const ocrModel = await recognizePageCanvas(
+          canvas,
+          ctx.ocrLanguage,
+          function (status, progress) {
+            ctx.showLoader(
+              translate('tools:comparePdfs.ocrProgress', `OCR: ${status}`, {
+                status,
+              }),
+              progress * 100
+            );
+          }
+        );
+        finalModel = {
+          ...ocrModel,
+          pageNumber: pageNum,
+        };
+        // OCR 期间 canvas 可能已被新一轮渲染接管，识别结果不可信，不落缓存。
+        if (!isCurrent()) return staleResult;
+        caches.ocrModelCache.set(ocrKey, {
+          model: finalModel,
+          width: scaledViewport.width,
+          height: scaledViewport.height,
+        });
+      }
+    }
+
+    if (!isCurrent()) return staleResult;
+    caches.pageModelCache.set(cacheKey, finalModel);
+
+    return { model: finalModel, exists: true };
+  } catch (error) {
+    if (
+      !isCurrent() ||
+      (error instanceof Error && error.name === 'RenderingCancelledException')
+    ) {
+      return staleResult;
+    }
+    throw error;
+  } finally {
+    if (isCurrent()) {
+      activeCanvasRenders.delete(canvas);
     }
   }
-
-  caches.pageModelCache.set(cacheKey, finalModel);
-
-  return { model: finalModel, exists: true };
 }
 
 export async function loadComparisonPage(
@@ -478,6 +538,8 @@ export async function computeComparisonForPair(
 
   if (
     renderTargets?.diffCanvas &&
+    leftPage.model &&
+    rightPage.model &&
     comparison.status !== 'left-only' &&
     comparison.status !== 'right-only'
   ) {
