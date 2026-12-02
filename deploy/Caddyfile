@@ -4,4 +4,13 @@ www.tuhepdf.cn {
 
 tuhepdf.cn {
     reverse_proxy tuhe-pdf:8080
+
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 50mb
+            roll_keep 10
+            roll_keep_for 180d
+        }
+        format json
+    }
 }
