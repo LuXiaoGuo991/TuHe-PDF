@@ -29,6 +29,14 @@ interface AmbientPalette {
   surface: number;
   particles: string[];
   clouds: string[];
+  /** 粒子存在感分档：同一套参数在浅底上天然偏弱（暗底亮粒子是发光点，
+   *  亮底半透明深点只是淡色晕），故按主题补偿。深色保持原配方不动。 */
+  particleAlpha: [number, number];
+  particleRadius: [number, number];
+  particleCountScale: number;
+  twinkleBase: number;
+  twinkleDepth: number;
+  cloudAlpha: [number, number];
 }
 
 /** 深色主题（默认）：深绿底 + 品牌绿流体，克制的环境光。 */
@@ -41,11 +49,19 @@ const PALETTE_DARK: AmbientPalette = {
   surface: 0.1,
   particles: ['#7fd6ab', '#8fd8c8', '#c9b09a'],
   clouds: ['#2e8b6a', '#3fa88c', '#77b9c4'],
+  particleAlpha: [0.14, 0.42],
+  particleRadius: [0.9, 2.6],
+  particleCountScale: 1,
+  twinkleBase: 0.72,
+  twinkleDepth: 0.28,
+  cloudAlpha: [0.035, 0.07],
 };
 
 /** 亮色主题：基色取中浅绿，亮色端保持接近 canvas 的浅色，让流体在浅底上真的
- *  看得见（原先的「白瓷水洗」太淡，整体近似发白）。正文落点由 #tuhe-home 的
- *  canvas 径向垫层拉回亮区，故可放心加重 intensity / surface。 */
+ *  看得见（原先的「白瓷水洗」太淡，整体近似发白）。正文落点由环境层的径向
+ *  垫层（.tuhe-ambient-bg::before，只压流体不压粒子）拉回亮区，故可放心
+ *  加重 intensity / surface。粒子同步加重：透明度/半径/数量/闪烁幅度均
+ *  高于深色档，补回浅底上缺失的「发光点」冲击。 */
 const PALETTE_LIGHT: AmbientPalette = {
   a: '#8fc7a9',
   b: '#4a9576',
@@ -55,6 +71,12 @@ const PALETTE_LIGHT: AmbientPalette = {
   surface: 0.13,
   particles: ['#3c7f65', '#498b74', '#447f8d'],
   clouds: ['#9dcfb6', '#82bda1', '#9ecbd6'],
+  particleAlpha: [0.24, 0.55],
+  particleRadius: [1.1, 3.0],
+  particleCountScale: 1.25,
+  twinkleBase: 0.66,
+  twinkleDepth: 0.34,
+  cloudAlpha: [0.055, 0.1],
 };
 
 interface QualityProfile {
@@ -470,6 +492,9 @@ interface Particle {
   color: string;
   alpha: number;
   phase: number;
+  /** 归一化随机因子：主题切换时按 palette 重算 alpha/r，位置不重掷。 */
+  alphaT: number;
+  radiusT: number;
 }
 
 interface Cloud {
@@ -480,7 +505,12 @@ interface Cloud {
   vy: number;
   color: string;
   alpha: number;
+  alphaT: number;
 }
+
+/** 粒子数量上限系数 = 各主题 particleCountScale 的最大值（亮色档）。
+ *  按上限播种、按当前主题取前 N 个渲染，主题切换时粒子位置保持稳定。 */
+const MAX_PARTICLE_COUNT_SCALE = 1.25;
 
 /** 流云粒子层：少量大半径低透明度「流云」+ 漂浮微光粒子。 */
 class ParticleField {
@@ -490,6 +520,8 @@ class ParticleField {
   private clouds: Cloud[] = [];
   private palette: AmbientPalette;
   private density: number;
+  private baseCount = 0;
+  private activeCount = 0;
   running = true;
 
   constructor(canvas: HTMLCanvasElement, density = 1) {
@@ -510,27 +542,30 @@ class ParticleField {
 
   setPalette(palette: AmbientPalette): void {
     this.palette = palette;
-    this.recolor();
+    this.applyPalette();
   }
 
   private seed(): void {
     const area = this.canvas.width * this.canvas.height;
-    const count = clamp(
+    this.baseCount = clamp(
       Math.round((area / 42000) * this.density),
       Math.round(24 * this.density),
       Math.round(56 * this.density)
     );
+    const seedCount = Math.round(this.baseCount * MAX_PARTICLE_COUNT_SCALE);
     const cloudCount = Math.max(3, Math.round(5 * this.density));
     const rand = (a: number, b: number) => a + Math.random() * (b - a);
-    this.particles = Array.from({ length: count }, () => ({
+    this.particles = Array.from({ length: seedCount }, () => ({
       x: Math.random() * this.canvas.width,
       y: Math.random() * this.canvas.height,
-      r: rand(0.9, 2.6),
+      r: 0,
       vx: rand(-0.08, 0.08),
       vy: rand(-0.16, -0.04),
       color: '',
-      alpha: rand(0.14, 0.42),
+      alpha: 0,
       phase: Math.random() * Math.PI * 2,
+      alphaT: Math.random(),
+      radiusT: Math.random(),
     }));
     this.clouds = Array.from({ length: cloudCount }, () => ({
       x: Math.random() * this.canvas.width,
@@ -539,19 +574,30 @@ class ParticleField {
       vx: rand(-0.05, 0.05),
       vy: rand(-0.03, 0.03),
       color: '',
-      alpha: rand(0.035, 0.07),
+      alpha: 0,
+      alphaT: Math.random(),
     }));
-    this.recolor();
+    this.applyPalette();
   }
 
-  private recolor(): void {
-    this.particles.forEach(
-      (p, i) =>
-        (p.color = this.palette.particles[i % this.palette.particles.length])
+  /** 换色 + 按主题重算存在感（alpha/半径/活跃数量），不重掷位置。 */
+  private applyPalette(): void {
+    const p = this.palette;
+    const lerp = (range: [number, number], t: number) =>
+      range[0] + (range[1] - range[0]) * t;
+    this.activeCount = Math.min(
+      this.particles.length,
+      Math.round(this.baseCount * p.particleCountScale)
     );
-    this.clouds.forEach(
-      (c, i) => (c.color = this.palette.clouds[i % this.palette.clouds.length])
-    );
+    this.particles.forEach((particle, i) => {
+      particle.color = p.particles[i % p.particles.length];
+      particle.alpha = lerp(p.particleAlpha, particle.alphaT);
+      particle.r = lerp(p.particleRadius, particle.radiusT);
+    });
+    this.clouds.forEach((cloud, i) => {
+      cloud.color = p.clouds[i % p.clouds.length];
+      cloud.alpha = lerp(p.cloudAlpha, cloud.alphaT);
+    });
   }
 
   render(now: number): boolean {
@@ -584,7 +630,9 @@ class ParticleField {
         cloud.r * 2
       );
     }
-    for (const p of this.particles) {
+    const { twinkleBase, twinkleDepth } = this.palette;
+    for (let i = 0; i < this.activeCount; i++) {
+      const p = this.particles[i];
       p.x += p.vx;
       p.y += p.vy;
       if (p.y < -8) {
@@ -593,7 +641,8 @@ class ParticleField {
       }
       if (p.x < -8) p.x = width + 8;
       if (p.x > width + 8) p.x = -8;
-      const twinkle = 0.72 + 0.28 * Math.sin(now * 0.0011 + p.phase);
+      const twinkle =
+        twinkleBase + twinkleDepth * Math.sin(now * 0.0011 + p.phase);
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = hexToRgba(p.color, p.alpha * twinkle);
