@@ -3,6 +3,9 @@ www.tuhepdf.cn {
 }
 
 tuhepdf.cn {
+    # 先把 User-Agent 提取为独立日志字段，再整体删除请求头对象（见下方 filter）。
+    log_append ua {http.request.header.User-Agent}
+
     reverse_proxy tuhe-pdf:8080
 
     log {
@@ -11,6 +14,19 @@ tuhepdf.cn {
             roll_keep 10
             roll_keep_for 180d
         }
-        format json
+        # 最小字段对齐 CONTEXT.md「安全运维日志」：IP/时间/路径/状态/UA，
+        # 另保留 method/host/proto/size/duration 供运维排障。
+        # Caddy 2.11 filter 无白名单默认删除，此处逐项删除全部已知非最小字段：
+        # 请求头（UA 已经 log_append 保留）、响应头、TLS 信息、远端端口、user_id、bytes_read。
+        # 注意：request>uri 为路径+查询串一体，本站纯静态无表单，查询串不含文档数据。
+        format filter {
+            request>headers delete
+            request>tls delete
+            request>remote_port delete
+            resp_headers delete
+            user_id delete
+            bytes_read delete
+            wrap json
+        }
     }
 }
