@@ -658,17 +658,28 @@ function initAmbientBackground(): void {
   });
 
   if (home) {
-    // 工作台：工具标签页打开时首页隐藏，背景整体暂停，不浪费 GPU。
+    // 工作台：仅当「首页隐藏且工具面板已落定」才整体暂停背景。
+    // 加载与入场动画期间保持流动（workbench 通过 tuhe:tool-settled 事件广播
+    // 落定状态），消除点击瞬间背景冻结造成的黑屏空窗；落定后照旧暂停省 GPU。
     // 站点页没有 #tuhe-home，running 保持默认 true，无需这段监听。
     let homeVisible = !home.classList.contains('hidden-home');
+    let toolSettled = false;
+    const syncRunning = () => {
+      const running = homeVisible || !toolSettled;
+      if (fluid) fluid.running = running;
+      if (particles) particles.running = running;
+    };
     new MutationObserver(() => {
       homeVisible = !home.classList.contains('hidden-home');
-      if (fluid) fluid.running = homeVisible;
-      if (particles) particles.running = homeVisible;
+      syncRunning();
     }).observe(home, { attributes: true, attributeFilter: ['class'] });
-
-    if (fluid) fluid.running = homeVisible;
-    if (particles) particles.running = homeVisible;
+    window.addEventListener('tuhe:tool-settled', (event) => {
+      toolSettled = Boolean(
+        (event as CustomEvent<{ settled?: boolean }>).detail?.settled
+      );
+      syncRunning();
+    });
+    syncRunning();
   }
 
   if (profile.name !== 'static') {

@@ -2231,6 +2231,14 @@ body.tuhe-ambient > footer {
   animation: wb-panel-out 0.18s ease forwards;
 }
 
+/* 原位替换中保留的旧面板：新面板加载期间继续可见（内容压在流动背景上），
+   新面板就绪后由 JS 换成 wb-panel-closing 交叉淡出。 */
+.wb-panel.wb-panel-superseded {
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
 @keyframes wb-panel-in {
   from {
     opacity: 0;
@@ -2258,32 +2266,68 @@ body.tuhe-ambient > footer {
   display: block;
   /* 透明：配合工具页 body.embedded-tool 的透明背景，透出主页流体。 */
   background: transparent;
+  /* 就绪门控：工具页首帧会先画自身实色底再被 embedded-tool 透明化，
+     load + 首帧绘制完成前隐藏 iframe，物理性屏蔽闪底；
+     就绪后内容自流体中浮起（淡入 + 轻微上移），背景全程不暗。 */
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.24s ease-out,
+    transform 0.24s ease-out;
 }
 
-/* iframe 加载遮罩：玻璃配方（正式形态唯一版本） */
+.wb-panel.wb-frame-ready iframe {
+  opacity: 1;
+  transform: none;
+}
+
+/* iframe 加载提示：右上角玻璃小签（替代旧全屏遮罩）。
+   由 JS 延迟 400ms 加 .visible（避开 250ms 最小过渡窗口，防小签闪现），
+   一旦出现至少停留 300ms；加载期间工作区透出持续流动的流体背景。 */
 .wb-panel-loading {
   position: absolute;
-  inset: 0;
+  top: 14px;
+  right: 16px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  background: color-mix(in srgb, var(--color-canvas) 45%, transparent);
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--glass-shadow);
   z-index: 5;
-  transition: opacity 0.3s ease;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    visibility 0s linear 0.18s;
 }
 
-.wb-panel-loading.done {
-  opacity: 0;
-  pointer-events: none;
+.wb-panel-loading.visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.18s ease;
 }
 
 .wb-panel-loading p {
-  font-size: 13px;
+  margin: 0;
+  font-size: 12px;
   color: var(--color-text-secondary);
+}
+
+.wb-loading-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-border);
+  border-bottom-color: var(--color-action);
+  border-radius: 50%;
+  display: inline-block;
+  box-sizing: border-box;
+  animation: spin 1s linear infinite;
 }
 
 /* ---- TuHe 默认首页 ---- */
@@ -2533,6 +2577,16 @@ body.tuhe-ambient > footer {
   .tuhe-logo-badge,
   .tuhe-hint .ph {
     animation: none;
+  }
+
+  /* 工具面板入场：去位移、近乎瞬时淡入；加载小签同理 */
+  .wb-panel iframe {
+    transform: none;
+    transition-duration: 1ms;
+  }
+
+  .wb-panel-loading {
+    transition-duration: 1ms;
   }
 }
 

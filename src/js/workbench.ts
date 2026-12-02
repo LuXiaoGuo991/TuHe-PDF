@@ -38,10 +38,21 @@ interface TabEntry {
   tabEl: HTMLElement;
   panelEl: HTMLElement;
   iframe: HTMLIFrameElement;
+  /** iframe 已完成加载且首帧就绪（入场淡入已启动） */
+  frameReady: boolean;
+  /** 原位替换时被保留的旧面板；新面板就绪或本标签关闭时移除 */
+  supersedes?: HTMLElement | null;
 }
 
 const RAIL_EXPANDED_KEY = 'tuhe.rail.expanded';
 const BASE_TITLE_FALLBACK = 'TuHe PDF - 图合 · 浏览器端 PDF 工作台';
+
+/** 最小过渡时长：加载再快也等首页退场（0.18s）完成后再让内容浮现，避免一闪而过 */
+const MIN_TRANSITION_MS = 250;
+/** 加载小签延迟：避开最小过渡窗口 + 余量，快加载全程无提示、小签不会闪现 */
+const LOADING_HINT_DELAY_MS = 400;
+/** 小签一旦出现至少停留这么久，避免刚出现就消失的闪烁 */
+const LOADING_HINT_MIN_VISIBLE_MS = 300;
 
 export const initWorkbench = (deps: WorkbenchDeps): void => {
   const rail = document.getElementById('tool-rail');
@@ -328,6 +339,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
         ? deps.t('pageTitle')
         : BASE_TITLE_FALLBACK;
     highlightActiveCard(null);
+    dispatchSettled(false);
   };
 
   /**
@@ -380,6 +392,17 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     home.classList.toggle('hidden-home', !visible);
   };
 
+  /**
+   * 背景落定信号：ambient-bg 仅在「首页隐藏且工具面板已落定」时暂停流体/粒子。
+   * 加载与入场动画期间背景持续流动，消除「背景已死、内容未到」的黑屏空窗；
+   * 落定后照旧暂停省 GPU。
+   */
+  const dispatchSettled = (settled: boolean) => {
+    window.dispatchEvent(
+      new CustomEvent('tuhe:tool-settled', { detail: { settled } })
+    );
+  };
+
   const updateChrome = () => {
     tabBar.classList.toggle('has-tabs', tabs.size > 0);
     if (tabs.size === 0) {
@@ -390,6 +413,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
           ? deps.t('pageTitle')
           : BASE_TITLE_FALLBACK;
       highlightActiveCard(null);
+      dispatchSettled(false);
     }
   };
 
@@ -417,6 +441,9 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
     document.title = `${tab.title} · TuHe PDF`;
     highlightActiveCard(id);
+    // 已加载面板：内容即时可见，背景可保持暂停；
+    // 仍在加载的面板：恢复背景流动，直到内容浮现。
+    dispatchSettled(tab.frameReady);
   };
 
   /**
@@ -510,6 +537,8 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     }
 
     tabs.delete(id);
+    // 原位替换中被关闭：其保留的旧面板一并清理，避免孤儿面板滞留。
+    tab.supersedes?.remove();
 
     const removeClosingTab = () => {
       tab.tabEl.remove();
@@ -527,6 +556,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
           ? deps.t('pageTitle')
           : BASE_TITLE_FALLBACK;
       highlightActiveCard(null);
+      dispatchSettled(false);
       window.setTimeout(removeClosingTab, 200);
       return;
     }
@@ -622,22 +652,78 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     tabEl.addEventListener('click', () => activateTab(id));
     tabList.appendChild(tabEl);
 
-    // 面板（iframe + 加载遮罩）
+    // 面板（iframe + 角落加载小签）。
+    // iframe 就绪前不可见（见 CSS .wb-panel iframe）：工具页首帧会先画出
+    // 自身实色底、随后才被 main.ts 透明化，藏到 load+首帧绘制完成后再淡入，
+    // 物理性消除这次闪底；加载期间工作区透出持续流动的流体背景。
     const panelEl = document.createElement('div');
     panelEl.className = 'wb-panel';
 
     const loading = document.createElement('div');
     loading.className = 'wb-panel-loading';
-    loading.innerHTML = `<div class="solid-spinner"></div><p>${deps.t('common.loading')}</p>`;
+    loading.setAttribute('role', 'status');
+    loading.innerHTML = `<span class="wb-loading-spinner" aria-hidden="true"></span><p>${deps.t('common.loading')}</p>`;
+    // 慢加载才出现提示：本地加载普遍快于最小过渡时长，多数点击全程无加载提示。
+    let hintShownAt = 0;
+    const hintTimer = window.setTimeout(() => {
+      hintShownAt = performance.now();
+      loading.classList.add('visible');
+    }, LOADING_HINT_DELAY_MS);
 
+    // 原位替换时保留的旧面板：新面板就绪后交叉淡出。
+    let supersededPanel: HTMLElement | null = null;
+
+    const openedAt = performance.now();
     const iframe = document.createElement('iframe');
     iframe.src = href;
     iframe.title = title;
     iframe.setAttribute('loading', 'lazy');
     iframe.addEventListener('load', () => {
-      loading.classList.add('done');
-      window.setTimeout(() => loading.remove(), 350);
+      window.clearTimeout(hintTimer);
+      // 小签从未出现：直接移除；已出现：至少停留满最小时长再淡出，防闪烁。
+      if (hintShownAt) {
+        const visibleFor = performance.now() - hintShownAt;
+        window.setTimeout(
+          () => {
+            loading.classList.remove('visible');
+            window.setTimeout(() => loading.remove(), 220);
+          },
+          Math.max(0, LOADING_HINT_MIN_VISIBLE_MS - visibleFor)
+        );
+      } else {
+        loading.remove();
+      }
       wireIframeNavigation(iframe);
+      // 最小过渡时长：加载极快时也等首页退场完成后再入场，避免画面闪烁；
+      // reduced-motion 下动画近乎瞬时，无需等待。
+      const reduceMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      const readyDelay = reduceMotion
+        ? 0
+        : Math.max(0, MIN_TRANSITION_MS - (performance.now() - openedAt));
+      window.setTimeout(() => {
+        // 双 rAF：等浏览器真正绘制出首帧（embedded-tool 已生效）再淡入，
+        // 避免闪出未就绪的画面。
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            panelEl.classList.add('wb-frame-ready');
+            const entry = tabs.get(id);
+            if (entry) entry.frameReady = true;
+            if (supersededPanel) {
+              const oldPanel = supersededPanel;
+              supersededPanel = null;
+              oldPanel.classList.remove('wb-panel-superseded');
+              oldPanel.classList.add('wb-panel-closing');
+              window.setTimeout(() => oldPanel.remove(), 220);
+            }
+            // 入场淡入结束：通知背景可以暂停（仅当仍是当前活动标签）。
+            window.setTimeout(() => {
+              if (activeTabId === id) dispatchSettled(true);
+            }, 260);
+          });
+        });
+      }, readyDelay);
     });
 
     panelEl.append(iframe, loading);
@@ -646,9 +732,15 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       const old = tabs.get(replaceTabId);
       tabs.delete(replaceTabId);
       if (old) {
-        // 原位替换：位置、顺序完全不变，无位移动画
+        // 原位替换：标签位置、顺序完全不变，无位移动画
         old.tabEl.replaceWith(tabEl);
-        old.panelEl.replaceWith(panelEl);
+        // 折叠替换链：旧标签自身还在加载时，它保留的更旧面板直接移除
+        old.supersedes?.remove();
+        // 旧面板保留可见，直到新面板就绪再交叉淡出（见 wb-panel-superseded）
+        old.panelEl.classList.remove('wb-panel-active');
+        old.panelEl.classList.add('wb-panel-superseded');
+        supersededPanel = old.panelEl;
+        panelsHost.appendChild(panelEl);
       } else {
         tabList.appendChild(tabEl);
         panelsHost.appendChild(panelEl);
@@ -658,7 +750,16 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       panelsHost.appendChild(panelEl);
     }
 
-    tabs.set(id, { id, title, icon, tabEl, panelEl, iframe });
+    tabs.set(id, {
+      id,
+      title,
+      icon,
+      tabEl,
+      panelEl,
+      iframe,
+      frameReady: false,
+      supersedes: supersededPanel,
+    });
 
     updateChrome();
     activateTab(id);

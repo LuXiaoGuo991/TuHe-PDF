@@ -28,6 +28,11 @@ function attachTask(frame: HTMLIFrameElement, hasTask: () => boolean) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // 同步执行 rAF：让「load + 双 rAF 后就绪」的链路在测试内可控
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
+  });
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
     configurable: true,
     value: vi.fn(),
@@ -60,6 +65,7 @@ afterEach(() => {
   vi.clearAllTimers();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   Reflect.deleteProperty(window, '__tuheBusy');
 });
@@ -117,8 +123,15 @@ describe('workbench live task state', () => {
     );
     hasTask = false;
     openTool('split');
-    expect(frame.isConnected).toBe(false);
     expect(document.querySelectorAll('.wb-tab')).toHaveLength(1);
+    // 原位替换：旧面板保留到新面板就绪，再交叉淡出移除
+    expect(frame.isConnected).toBe(true);
+    expect(
+      frame.closest('.wb-panel')!.classList.contains('wb-panel-superseded')
+    ).toBe(true);
+    activeFrame().dispatchEvent(new Event('load'));
+    vi.advanceTimersByTime(600);
+    expect(frame.isConnected).toBe(false);
   });
 
   it('preserves processing work even if it has no retained input files', () => {
@@ -131,5 +144,76 @@ describe('workbench live task state', () => {
     openTool('split');
     expect(frame.isConnected).toBe(true);
     expect(document.querySelectorAll('.wb-tab')).toHaveLength(2);
+  });
+});
+
+describe('workbench open transition', () => {
+  it('shows the loading hint only after 400ms and keeps it at least 300ms', () => {
+    openTool('merge');
+    const panel = document.querySelector('.wb-panel-active')!;
+    const hint = panel.querySelector('.wb-panel-loading')!;
+    expect(hint.classList.contains('visible')).toBe(false);
+    vi.advanceTimersByTime(400);
+    expect(hint.classList.contains('visible')).toBe(true);
+    activeFrame().dispatchEvent(new Event('load'));
+    // 刚出现就加载完成：小签仍停留满最小时长，不闪现
+    expect(hint.classList.contains('visible')).toBe(true);
+    vi.advanceTimersByTime(300);
+    expect(hint.classList.contains('visible')).toBe(false);
+    vi.advanceTimersByTime(250);
+    expect(panel.querySelector('.wb-panel-loading')).toBeNull();
+  });
+
+  it('never shows the hint when loading finishes within 400ms', () => {
+    openTool('merge');
+    const panel = document.querySelector('.wb-panel-active')!;
+    vi.advanceTimersByTime(350);
+    activeFrame().dispatchEvent(new Event('load'));
+    vi.advanceTimersByTime(600);
+    expect(panel.querySelector('.wb-panel-loading')).toBeNull();
+  });
+
+  it('holds the minimum transition duration before the entrance', () => {
+    openTool('merge');
+    const panel = document.querySelector('.wb-panel-active')!;
+    activeFrame().dispatchEvent(new Event('load'));
+    // 加载极快：也要等满最小过渡时长（首页退场完成）再入场
+    vi.advanceTimersByTime(200);
+    expect(panel.classList.contains('wb-frame-ready')).toBe(false);
+    vi.advanceTimersByTime(100);
+    expect(panel.classList.contains('wb-frame-ready')).toBe(true);
+  });
+
+  it('skips the minimum wait under prefers-reduced-motion', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes('prefers-reduced-motion'),
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList
+    );
+    openTool('merge');
+    const panel = document.querySelector('.wb-panel-active')!;
+    activeFrame().dispatchEvent(new Event('load'));
+    vi.advanceTimersByTime(0);
+    expect(panel.classList.contains('wb-frame-ready')).toBe(true);
+  });
+
+  it('keeps the background running until the active panel settles', () => {
+    const events: boolean[] = [];
+    const onSettled = (e: Event) =>
+      events.push((e as CustomEvent<{ settled: boolean }>).detail.settled);
+    window.addEventListener('tuhe:tool-settled', onSettled);
+    try {
+      openTool('merge');
+      expect(events).toEqual([false]);
+      activeFrame().dispatchEvent(new Event('load'));
+      vi.advanceTimersByTime(600);
+      expect(events).toEqual([false, true]);
+    } finally {
+      window.removeEventListener('tuhe:tool-settled', onSettled);
+    }
   });
 });
