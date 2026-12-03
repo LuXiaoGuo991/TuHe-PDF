@@ -1,0 +1,52 @@
+# 持续集成：每次 push / PR 在干净的 Ubuntu 机器上重跑本地门控与完整构建。
+#
+# 与本地验证的差别在于环境是全新的——没有残留的 public/wasm/、node_modules 缓存，
+# 因此能暴露"本机能过、干净检出失败"的资源准备问题。
+#
+# 只做检查，不做部署：生产上线沿用 docker save → scp → docker load 的手动链路
+# （服务器无法直连 Docker Hub，见 docs/logs/2026-09-15.md）。
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一分支上的新推送会取消尚未结束的旧运行，避免排队浪费
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 门控 + 测试 + 构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          # 与 Dockerfile 的 NODE_IMAGE 默认值保持一致（node:20-alpine）
+          node-version: 20
+          cache: npm
+
+      - name: 安装依赖（严格按 package-lock.json）
+        run: npm ci
+
+      - name: 准备 WASM / OCR / 字体资源（含 SHA-256 校验）
+        run: npm run setup:wasm
+
+      - name: 单元测试
+        run: npm run test:run
+
+      - name: 完整构建（含 phase3 / 翻译 / tsc / 本地资源 / SEO audit）
+        run: npm run build

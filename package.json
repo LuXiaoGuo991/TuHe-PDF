@@ -24,7 +24,6 @@
     "build:original": "COMPRESSION_MODE=o npm run build",
     "build:all": "COMPRESSION_MODE=all npm run build",
     "preview": "vite preview",
-    "obfuscate": "node scripts/build.mjs",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
