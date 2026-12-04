@@ -19,6 +19,13 @@ tuhepdf.cn {
         # Caddy 2.11 filter 无白名单默认删除，此处逐项删除全部已知非最小字段：
         # 请求头（UA 已经 log_append 保留）、响应头、TLS 信息、远端端口、user_id、bytes_read。
         # 注意：request>uri 为路径+查询串一体，本站纯静态无表单，查询串不含文档数据。
+        #
+        # ⚠ 维护守护（黑名单式删除的固有风险）：本 filter 只覆盖 Caddy 2.11.4 的已知字段。
+        # Caddy 升级后新增的默认日志字段会不经提示进入日志文件。升级或改动日志配置后必须：
+        #   1. 对照新版本默认字段清单，在下方补齐 delete；
+        #   2. 取一段真实 access.log 样本运行 `npm run audit:caddy-log -- <样本路径>`
+        #      （scripts/audit-caddy-log.mjs）验证字段白名单，出现白名单外字段即 exit 1。
+        # 日志输出变更需 restart 才生效（热重载不生效，官方文档）。
         format filter {
             request>headers delete
             request>tls delete

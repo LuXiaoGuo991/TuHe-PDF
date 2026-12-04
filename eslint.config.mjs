@@ -23,6 +23,9 @@ export default [
       'public/coherentpdf.browser.min.js',
       'public/libreoffice-wasm/**',
       'public/workers/**',
+      // setup:wasm 生成的第三方 WASM/JS 产物（.gitignore 排除，仅保留 OCR 字体），
+      // 压缩代码固有 no-useless-assignment 等 error，不属于源码 lint 范围。
+      'public/wasm/**',
     ],
   },
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },

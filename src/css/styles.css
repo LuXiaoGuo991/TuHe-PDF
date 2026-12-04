@@ -2772,22 +2772,12 @@ body.tuhe-ambient > footer {
 }
 
 /* Chinese locale: reset Latin-oriented letter-spacing on CJK text */
-:lang(zh) .rail-category-header,
-:lang(zh-TW) .rail-category-header {
+:lang(zh) .rail-category-header {
   letter-spacing: normal;
 }
 
 /* CJK locales: reset letter-spacing for inline-style labels */
 :lang(zh) {
-  --label-letter-spacing: normal;
-}
-:lang(zh-TW) {
-  --label-letter-spacing: normal;
-}
-:lang(ja) {
-  --label-letter-spacing: normal;
-}
-:lang(ko) {
   --label-letter-spacing: normal;
 }
 

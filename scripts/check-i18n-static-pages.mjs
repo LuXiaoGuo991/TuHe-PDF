@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import { JSDOM } from 'jsdom';
 import { fileURLToPath } from 'url';
-import { fallbackLanguages } from '../src/js/i18n/fallback-languages.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_DIR = path.join(ROOT, 'dist');
@@ -41,7 +40,8 @@ function resolve(key) {
   const toolsKey = key.startsWith('tools:');
   const resource = toolsKey ? 'tools' : 'common';
   const resourceKey = toolsKey ? key.slice('tools:'.length) : key;
-  const candidates = ['zh', ...(fallbackLanguages.zh || ['en']), 'en'];
+  // zh/en 键完全对齐（2026-12-04 语言收敛后无缺项），候选链固定为 zh→en。
+  const candidates = ['zh', 'en'];
   for (const lang of [...new Set(candidates)]) {
     const value = resources[lang][resource][resourceKey];
     if (typeof value === 'string') return value;
@@ -63,6 +63,12 @@ function walk(dir) {
   }
 }
 walk(ZH_DIR);
+// 根路径版本同样承载中文（2026-12-04 决策），纳入同一静态文案门控。
+for (const entry of fs.readdirSync(DIST_DIR, { withFileTypes: true })) {
+  if (entry.isFile() && entry.name.endsWith('.html')) {
+    files.push(path.join(DIST_DIR, entry.name));
+  }
+}
 
 const failures = [];
 for (const file of files) {

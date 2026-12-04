@@ -185,7 +185,7 @@ function main() {
     `${colors.dim}Available languages: ${languages.join(', ')}${colors.reset}`
   );
   console.log(
-    `${colors.dim}Fallback policy: zh-TW -> zh -> en; all others -> en${colors.reset}`
+    `${colors.dim}Fallback policy: all languages -> en${colors.reset}`
   );
 
   for (const lang of langsToCheck) {

@@ -1975,7 +1975,6 @@ function showProperties(field: FormField): void {
       const locale = (() => {
         try {
           const stored = localStorage.getItem('i18nextLng');
-          if (stored === 'zh-TW') return 'zh-TW';
           if (stored === 'zh') return 'zh-CN';
           if (stored) return stored;
         } catch {

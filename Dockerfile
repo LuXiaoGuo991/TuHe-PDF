@@ -4,10 +4,10 @@ ARG BASE_URL=
 
 # Base images and npm registry are overridable so mirror-backed builds work in
 # restricted networks, e.g.:
-#   --build-arg NODE_IMAGE=docker.xuanyuan.run/library/node:20-alpine
+#   --build-arg NODE_IMAGE=docker.xuanyuan.run/library/node:22-alpine
 #   --build-arg NGINX_IMAGE=docker.xuanyuan.run/nginxinc/nginx-unprivileged:alpine-slim
 #   --build-arg NPM_REGISTRY=https://registry.npmmirror.com
-ARG NODE_IMAGE=public.ecr.aws/docker/library/node:20-alpine
+ARG NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine
 ARG NGINX_IMAGE=quay.io/nginx/nginx-unprivileged:alpine-slim
 ARG NPM_REGISTRY=
 
@@ -41,7 +41,7 @@ ENV BASE_URL=$BASE_URL
 ARG VITE_TESSERACT_AVAILABLE_LANGUAGES
 ENV VITE_TESSERACT_AVAILABLE_LANGUAGES=$VITE_TESSERACT_AVAILABLE_LANGUAGES
 
-# Default UI language (e.g. en, fr, de, es, zh, ar)
+# Default UI language (zh or en; root path serves Chinese)
 ARG VITE_DEFAULT_LANGUAGE
 ENV VITE_DEFAULT_LANGUAGE=$VITE_DEFAULT_LANGUAGE
 

@@ -30,13 +30,14 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: 安装 Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          # 与 Dockerfile 的 NODE_IMAGE 默认值保持一致（node:20-alpine）
-          node-version: 20
+          # 与 Dockerfile 的 NODE_IMAGE 默认值保持一致（node:22-alpine），
+          # 也与本地开发运行时（Node 22）统一，本地全绿即对生产构建有证明力。
+          node-version: 22
           cache: npm
 
       - name: 安装依赖（严格按 package-lock.json）

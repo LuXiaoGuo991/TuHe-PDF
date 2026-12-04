@@ -131,6 +131,25 @@ function renderStaticTranslations(document, lang, translations) {
     const translation = key ? getTranslation(key, lang, translations) : null;
     if (translation !== null) element.setAttribute('title', translation);
   });
+
+  // meta description / meta title 等 content 属性标记（与运行时 applyTranslations 同口径）。
+  document.querySelectorAll('[data-i18n-content]').forEach((element) => {
+    const key = element.getAttribute('data-i18n-content');
+    const translation = key ? getTranslation(key, lang, translations) : null;
+    if (translation !== null) element.setAttribute('content', translation);
+  });
+
+  document.querySelectorAll('[data-i18n-alt]').forEach((element) => {
+    const key = element.getAttribute('data-i18n-alt');
+    const translation = key ? getTranslation(key, lang, translations) : null;
+    if (translation !== null) element.setAttribute('alt', translation);
+  });
+
+  document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
+    const key = element.getAttribute('data-i18n-aria');
+    const translation = key ? getTranslation(key, lang, translations) : null;
+    if (translation !== null) element.setAttribute('aria-label', translation);
+  });
 }
 
 // TODO@ALAM: Let users build only a single language
@@ -176,21 +195,14 @@ function injectToolBreadcrumb(document, lang, toolName, toolUrl) {
   if (!h1) return;
   if (document.querySelector(`[${BREADCRUMB_MARKER}]`)) return;
 
-  const homeUrl = buildUrl(lang === 'en' ? '' : lang, '');
+  const homeUrl = buildUrl(lang === 'zh' ? '' : lang, '');
   // 可见面包屑使用根相对地址：绝对生产地址会让本地 preview / 预发环境点击
   // “TuHe PDF”后跳到线上站（线上未部署新功能时表现为回首页后再点文档 404）。
   // JSON-LD 结构化数据仍用绝对地址（SEO 需要）。
-  const homeHref = lang === 'en' ? `${BASE_PATH}/` : `${BASE_PATH}/${lang}/`;
+  const homeHref = lang === 'zh' ? `${BASE_PATH}/` : `${BASE_PATH}/${lang}/`;
 
   const nav = document.createElement('nav');
-  nav.setAttribute(
-    'aria-label',
-    lang === 'zh' || lang === 'zh-TW'
-      ? '面包屑导航'
-      : lang === 'ja'
-        ? 'パンくずリスト'
-        : 'Breadcrumb'
-  );
+  nav.setAttribute('aria-label', lang === 'zh' ? '面包屑导航' : 'Breadcrumb');
   nav.setAttribute(BREADCRUMB_MARKER, '');
   nav.className = 'text-sm text-gray-400 mb-4';
 
@@ -263,7 +275,7 @@ function processFileForLanguage(
   const document = dom.window.document;
 
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = 'ltr';
 
   // Render marked HTML text before writing the static page so it remains
   // localized when JavaScript is delayed, blocked, or unavailable.
@@ -314,7 +326,8 @@ function processFileForLanguage(
     const link = document.createElement('link');
     link.rel = 'alternate';
     link.hreflang = l;
-    link.href = buildUrl(l === 'en' ? '' : l, pagePath);
+    // zh 收敛到根路径（2026-12-04 决策：根路径承载中文）。
+    link.href = buildUrl(l === 'zh' ? '' : l, pagePath);
     document.head.appendChild(link);
   });
 
@@ -325,7 +338,8 @@ function processFileForLanguage(
   document.head.appendChild(defaultLink);
 
   const localizedUrl = buildUrl(lang, pagePath);
-  const canonicalUrl = buildUrl('', pagePath);
+  // zh 版本与根路径同内容，canonical 收敛到根；其余语言 canonical 指向自身。
+  const canonicalUrl = lang === 'zh' ? buildUrl('', pagePath) : localizedUrl;
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!canonical) {
     canonical = document.createElement('link');
@@ -397,13 +411,50 @@ function processFileForLanguage(
   fs.writeFileSync(path.join(langDir, file), result);
 }
 
-function updateEnglishFile(filePath, originalContent, translations) {
+/** 根路径版本承载中文（2026-12-04 决策）：lang=zh，静态文案按 zh 语言包渲染，
+ *  canonical 与 x-default 指向根；hreflang zh→根、en→/en/。 */
+function updateRootFile(filePath, originalContent, translations) {
   const filenameNoExt = path.basename(filePath, '.html');
   const dom = new JSDOM(originalContent);
   const document = dom.window.document;
 
-  document.documentElement.lang = 'en';
+  document.documentElement.lang = 'zh';
   document.documentElement.dir = 'ltr';
+
+  renderStaticTranslations(document, 'zh', translations);
+
+  const translationKey =
+    KEY_MAPPING[filenameNoExt] || toCamelCase(filenameNoExt);
+  const { tools } = translations.zh;
+  if (tools[translationKey]) {
+    const title =
+      tools[translationKey].pageTitle ||
+      (tools[translationKey].name
+        ? `${tools[translationKey].name} - TuHe PDF`
+        : null);
+    const description = tools[translationKey].subtitle;
+    if (title) {
+      document.title = title;
+      const metaTitle = document.querySelector('meta[property="og:title"]');
+      if (metaTitle) metaTitle.content = title;
+      const metaTwitterTitle = document.querySelector(
+        'meta[name="twitter:title"]'
+      );
+      if (metaTwitterTitle) metaTwitterTitle.content = title;
+    }
+    if (description) {
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.content = description;
+      const metaOgDesc = document.querySelector(
+        'meta[property="og:description"]'
+      );
+      if (metaOgDesc) metaOgDesc.content = description;
+      const metaTwitterDesc = document.querySelector(
+        'meta[name="twitter:description"]'
+      );
+      if (metaTwitterDesc) metaTwitterDesc.content = description;
+    }
+  }
 
   document
     .querySelectorAll('link[rel="alternate"][hreflang]')
@@ -416,7 +467,7 @@ function updateEnglishFile(filePath, originalContent, translations) {
     const link = document.createElement('link');
     link.rel = 'alternate';
     link.hreflang = l;
-    link.href = buildUrl(l === 'en' ? '' : l, pagePath);
+    link.href = buildUrl(l === 'zh' ? '' : l, pagePath);
     document.head.appendChild(link);
   });
 
@@ -441,11 +492,9 @@ function updateEnglishFile(filePath, originalContent, translations) {
 
   injectOrganizationLd(document);
 
-  const enTranslationKey =
-    KEY_MAPPING[filenameNoExt] || toCamelCase(filenameNoExt);
-  const enToolName = resolveToolName(enTranslationKey, 'en', translations);
-  if (enToolName) {
-    injectToolBreadcrumb(document, 'en', enToolName, canonicalUrl);
+  const zhToolName = resolveToolName(translationKey, 'zh', translations);
+  if (zhToolName) {
+    injectToolBreadcrumb(document, 'zh', zhToolName, canonicalUrl);
   }
 
   const result = dom.serialize();
@@ -476,7 +525,6 @@ async function generateI18nPages() {
   console.log(`   Processing ${htmlFiles.length} HTML files...`);
 
   for (const lang of languages) {
-    if (lang === 'en') continue;
     const langDir = path.join(DIST_DIR, lang);
     if (!fs.existsSync(langDir)) {
       fs.mkdirSync(langDir, { recursive: true });
@@ -484,15 +532,13 @@ async function generateI18nPages() {
   }
 
   let processed = 0;
-  const total = htmlFiles.length * (languages.length - 1);
+  const total = htmlFiles.length * languages.length;
 
   for (const file of htmlFiles) {
     const filePath = path.join(DIST_DIR, file);
     const originalContent = fs.readFileSync(filePath, 'utf-8');
 
     for (const lang of languages) {
-      if (lang === 'en') continue;
-
       const langDir = path.join(DIST_DIR, lang);
 
       processFileForLanguage(
@@ -512,7 +558,7 @@ async function generateI18nPages() {
       await new Promise((resolve) => setImmediate(resolve));
     }
 
-    updateEnglishFile(filePath, originalContent, translations);
+    updateRootFile(filePath, originalContent, translations);
   }
 
   console.log('✅ i18n pages generated successfully!');

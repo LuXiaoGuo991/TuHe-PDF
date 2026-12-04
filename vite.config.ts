@@ -12,29 +12,8 @@ import { resolve } from 'path';
 import fs from 'fs';
 import { constants as zlibConstants } from 'zlib';
 
-const SUPPORTED_LANGUAGES = [
-  'en',
-  'ar',
-  'be',
-  'da',
-  'ru',
-  'de',
-  'es',
-  'fr',
-  'id',
-  'it',
-  'nl',
-  'pt',
-  'sv',
-  'tr',
-  'vi',
-  'zh',
-  'zh-TW',
-  'ko',
-  'ja',
-  'uk',
-  'sk',
-] as const;
+// 2026-12-04 决策：界面语言仅保留简体中文与英文（根路径承载中文）。
+const SUPPORTED_LANGUAGES = ['zh', 'en'] as const;
 const LANG_REGEX = new RegExp(
   `^/(${SUPPORTED_LANGUAGES.join('|')})(?:/(.*))?$`
 );

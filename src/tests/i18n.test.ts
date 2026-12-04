@@ -50,57 +50,57 @@ describe('getLanguageFromUrl', () => {
   });
 
   it('should return language from URL path', () => {
-    window.location.pathname = '/de/about';
-    expect(getLanguageFromUrl()).toBe('de');
+    window.location.pathname = '/en/about';
+    expect(getLanguageFromUrl()).toBe('en');
   });
 
   it('should prioritize URL path over localStorage', () => {
-    window.location.pathname = '/fr/';
-    localStorage.setItem('i18nextLng', 'es');
-    expect(getLanguageFromUrl()).toBe('fr');
+    window.location.pathname = '/en/';
+    localStorage.setItem('i18nextLng', 'zh');
+    expect(getLanguageFromUrl()).toBe('en');
   });
 
   it('should return language from localStorage if URL has no language', () => {
     window.location.pathname = '/about';
-    localStorage.setItem('i18nextLng', 'it');
-    expect(getLanguageFromUrl()).toBe('it');
+    localStorage.setItem('i18nextLng', 'zh');
+    expect(getLanguageFromUrl()).toBe('zh');
   });
 
   it('should return exact match from navigator.languages', () => {
     window.location.pathname = '/';
     Object.defineProperty(window.navigator, 'languages', {
-      value: ['zh-TW', 'en-US', 'en'],
+      value: ['zh', 'en-US', 'en'],
       configurable: true,
     });
-    expect(getLanguageFromUrl()).toBe('zh-TW');
+    expect(getLanguageFromUrl()).toBe('zh');
   });
 
   it('should return primary language match from navigator.languages', () => {
     window.location.pathname = '/';
-    // 'de-AT' is not in supportedLanguages, but we should match its primary 'de'
+    // 'en-GB' is not in supportedLanguages, but we should match its primary 'en'
     Object.defineProperty(window.navigator, 'languages', {
-      value: ['de-AT', 'en-US', 'en'],
+      value: ['en-GB', 'zh-CN', 'zh'],
       configurable: true,
     });
-    expect(getLanguageFromUrl()).toBe('de');
+    expect(getLanguageFromUrl()).toBe('en');
   });
 
   it('should return first matched language from navigator.languages', () => {
     window.location.pathname = '/';
     Object.defineProperty(window.navigator, 'languages', {
-      value: ['fr-CA', 'de-DE', 'en'],
+      value: ['zh-CN', 'en-GB', 'en'],
       configurable: true,
     });
-    expect(getLanguageFromUrl()).toBe('fr');
+    expect(getLanguageFromUrl()).toBe('zh');
   });
 
   it('should ignore unsupported languages in navigator.languages', () => {
     window.location.pathname = '/';
     Object.defineProperty(window.navigator, 'languages', {
-      value: ['xx-XX', 'es-ES'],
+      value: ['xx-XX', 'en-GB'],
       configurable: true,
     });
-    expect(getLanguageFromUrl()).toBe('es');
+    expect(getLanguageFromUrl()).toBe('en');
   });
 
   it('should fallback to env variable if no earlier match', () => {
@@ -109,18 +109,18 @@ describe('getLanguageFromUrl', () => {
       value: ['xx'],
       configurable: true,
     }); // unsupported
-    vi.stubEnv('VITE_DEFAULT_LANGUAGE', 'vi');
-    expect(getLanguageFromUrl()).toBe('vi');
+    vi.stubEnv('VITE_DEFAULT_LANGUAGE', 'zh');
+    expect(getLanguageFromUrl()).toBe('zh');
   });
 
-  it('should fallback to en if everything else fails', () => {
+  it('should fallback to zh (root language) if everything else fails', () => {
     window.location.pathname = '/';
     Object.defineProperty(window.navigator, 'languages', {
       value: [],
       configurable: true,
     });
     vi.stubEnv('VITE_DEFAULT_LANGUAGE', '');
-    expect(getLanguageFromUrl()).toBe('en');
+    expect(getLanguageFromUrl()).toBe('zh');
   });
 
   it('should handle missing navigator object gracefully', () => {
@@ -214,20 +214,31 @@ describe('rewriteLinks', () => {
   });
 
   it('still prefixes other root-absolute links with the language', () => {
-    setPath('/zh/');
+    setPath('/en/');
     expect(renderLinks('<a href="/merge-pdf">合并</a>')).toEqual([
-      { href: '/zh/merge-pdf', text: '合并' },
+      { href: '/en/merge-pdf', text: '合并' },
     ]);
   });
 
   it('still prefixes relative links with the language', () => {
-    setPath('/de/');
+    setPath('/en/');
     expect(renderLinks('<a href="about.html">关于</a>')).toEqual([
-      { href: '/de/about.html', text: '关于' },
+      { href: '/en/about.html', text: '关于' },
     ]);
   });
 
-  it('does nothing for the English site', () => {
+  it('does nothing for the Chinese root site', () => {
+    setPath('/');
+    Object.defineProperty(window.navigator, 'languages', {
+      value: ['zh'],
+      configurable: true,
+    });
+    expect(renderLinks('<a href="/merge-pdf">合并</a>')).toEqual([
+      { href: '/merge-pdf', text: '合并' },
+    ]);
+  });
+
+  it('keeps /docs/ untouched on the English site (docs subsite is language-neutral)', () => {
     setPath('/en/');
     expect(renderLinks('<a href="/docs/">Docs</a>')).toEqual([
       { href: '/docs/', text: 'Docs' },

@@ -3,54 +3,13 @@ import HttpBackend from 'i18next-http-backend';
 import DOMPurify from 'dompurify';
 import { fallbackLanguages } from './fallback-languages.js';
 
-// Supported languages
-export const supportedLanguages = [
-  'en',
-  'ar',
-  'be',
-  'ru',
-  'fr',
-  'de',
-  'es',
-  'zh',
-  'zh-TW',
-  'vi',
-  'tr',
-  'id',
-  'it',
-  'pt',
-  'nl',
-  'da',
-  'sv',
-  'ko',
-  'ja',
-  'uk',
-  'sk',
-] as const;
+// Supported languages（2026-12-04 决策：仅保留简体中文与英文，根路径承载中文）
+export const supportedLanguages = ['zh', 'en'] as const;
 export type SupportedLanguage = (typeof supportedLanguages)[number];
 
 export const languageNames: Record<SupportedLanguage, string> = {
-  en: 'English',
-  ar: 'العربية',
-  be: 'Беларуская',
-  ru: 'Русский',
-  fr: 'Français',
-  de: 'Deutsch',
-  es: 'Español',
   zh: '中文',
-  'zh-TW': '繁體中文（台灣）',
-  vi: 'Tiếng Việt',
-  tr: 'Türkçe',
-  id: 'Bahasa Indonesia',
-  it: 'Italiano',
-  pt: 'Português',
-  nl: 'Nederlands',
-  da: 'Dansk',
-  sv: 'Svenska',
-  ko: '한국어',
-  ja: '日本語',
-  uk: 'Українська',
-  sk: 'Slovenčina',
+  en: 'English',
 };
 
 export const getLanguageFromUrl = (): SupportedLanguage => {
@@ -65,9 +24,7 @@ export const getLanguageFromUrl = (): SupportedLanguage => {
     path = '/' + path;
   }
 
-  const langMatch = path.match(
-    /^\/(en|ar|fr|es|de|zh|zh-TW|vi|tr|id|it|pt|nl|be|da|ko|sv|ru|ja|uk|sk)(?:\/|$)/
-  );
+  const langMatch = path.match(/^\/(zh|en)(?:\/|$)/);
   if (
     langMatch &&
     supportedLanguages.includes(langMatch[1] as SupportedLanguage)
@@ -90,11 +47,6 @@ export const getLanguageFromUrl = (): SupportedLanguage => {
         return lang as SupportedLanguage;
       }
 
-      // Map Hong Kong locale to Traditional Chinese
-      if (lang === 'zh-HK') {
-        return 'zh-TW';
-      }
-
       const primaryLang = lang.split('-')[0];
       if (supportedLanguages.includes(primaryLang as SupportedLanguage)) {
         return primaryLang as SupportedLanguage;
@@ -107,7 +59,8 @@ export const getLanguageFromUrl = (): SupportedLanguage => {
     return envLang as SupportedLanguage;
   }
 
-  return 'en';
+  // 根路径承载中文（2026-12-04 决策），无前缀 URL 的最终回退为 zh。
+  return 'zh';
 };
 
 let initialization: Promise<typeof i18next> | undefined;
@@ -159,9 +112,7 @@ export const changeLanguage = (lang: SupportedLanguage): void => {
   }
 
   let pagePathWithoutLang = relativePath;
-  const langPrefixMatch = relativePath.match(
-    /^\/(en|ar|fr|es|de|zh|zh-TW|vi|tr|id|it|pt|nl|be|da|ko|sv|ru|ja|uk|sk)(\/.*)?$/
-  );
+  const langPrefixMatch = relativePath.match(/^\/(zh|en)(\/.*)?$/);
   if (langPrefixMatch) {
     pagePathWithoutLang = langPrefixMatch[2] || '/';
   }
@@ -171,7 +122,8 @@ export const changeLanguage = (lang: SupportedLanguage): void => {
   }
 
   let newRelativePath: string;
-  if (lang === 'en') {
+  if (lang === 'zh') {
+    // 中文是根路径语言，不带前缀。
     newRelativePath = pagePathWithoutLang;
   } else {
     newRelativePath = `/${lang}${pagePathWithoutLang}`;
@@ -306,12 +258,13 @@ export const applyTranslations = (): void => {
   });
 
   document.documentElement.lang = i18next.language;
-  document.documentElement.dir = i18next.language === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = 'ltr';
 };
 
 export const rewriteLinks = (): void => {
   const currentLang = getLanguageFromUrl();
-  if (currentLang === 'en') return;
+  // 中文是根路径语言，链接无需前缀。
+  if (currentLang === 'zh') return;
 
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
   const links = document.querySelectorAll('a[href]');
@@ -345,7 +298,7 @@ export const rewriteLinks = (): void => {
     }
 
     const langPrefixRegex = new RegExp(
-      `^(${basePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?/?(en|ar|fr|es|de|zh|zh-TW|vi|tr|id|it|pt|nl|be|da|ko|sv|ru|ja|uk|sk)(/|$)`
+      `^(${basePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?/?(zh|en)(/|$)`
     );
     if (langPrefixRegex.test(href)) {
       return;

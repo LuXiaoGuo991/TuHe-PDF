@@ -46,8 +46,9 @@ function getPriority(pageName) {
 
 function buildUrl(lang, pageName) {
   const pagePath = pageName === 'index' ? '' : pageName;
+  // zh 收敛到根路径（2026-12-04 决策：根路径承载中文）。
   return buildSiteUrl(
-    [lang === 'en' ? '' : lang, pagePath].filter(Boolean).join('/')
+    [lang === 'zh' ? '' : lang, pagePath].filter(Boolean).join('/')
   );
 }
 
@@ -83,7 +84,7 @@ function generateSitemap() {
     if (lastModCache.has(cacheKey)) return lastModCache.get(cacheKey);
     const fileName = `${pageName}.html`;
     const filePath =
-      lang === 'en'
+      lang === 'zh'
         ? path.join(DIST_DIR, fileName)
         : path.join(DIST_DIR, lang, fileName);
     let iso;
@@ -103,8 +104,8 @@ function generateSitemap() {
 
   for (const pageName of htmlFiles) {
     const priority = getPriority(pageName);
-    const url = buildUrl('en', pageName);
-    const lastmod = getLastMod('en', pageName);
+    const url = buildUrl('zh', pageName);
+    const lastmod = getLastMod('zh', pageName);
 
     sitemap += `  <url>
     <loc>${url}</loc>
@@ -119,7 +120,7 @@ function generateSitemap() {
 `;
     }
 
-    const defaultUrl = buildUrl('en', pageName);
+    const defaultUrl = buildUrl('zh', pageName);
     sitemap += `    <xhtml:link rel="alternate" hreflang="x-default" href="${defaultUrl}"/>
   </url>
 `;

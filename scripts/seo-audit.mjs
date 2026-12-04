@@ -68,6 +68,11 @@ function expectedCanonicalForFile(rel) {
   const fileName = parts.pop();
   const baseName = fileName.replace(/\.html$/, '');
   const slug = baseName === 'index' ? '' : baseName;
+  // zh 版本与根路径同内容，canonical 收敛到根；en 版本 canonical 指向自身。
+  const langDir = parts.length ? parts[0] : '';
+  if (langDir === 'en') {
+    return buildSiteUrl(['en', slug].filter(Boolean).join('/'));
+  }
   return buildSiteUrl(slug);
 }
 
@@ -222,7 +227,6 @@ function auditSitemap() {
     .readdirSync(LOCALES_DIR)
     .filter((d) => fs.statSync(path.join(LOCALES_DIR, d)).isDirectory());
   for (const lang of expectedLocales) {
-    if (lang === 'en') continue;
     const hreflangPattern = new RegExp(`hreflang="${lang}"`);
     if (!hreflangPattern.test(xml)) {
       warn('sitemap', `sitemap has no hreflang entry for locale "${lang}"`);

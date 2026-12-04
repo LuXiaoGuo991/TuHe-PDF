@@ -358,11 +358,11 @@ interactive_mode() {
 
   # [4] Default language (optional)
   echo -e "${BOLD}[4/8] Default UI Language ${GREEN}(optional)${NC}"
-  echo "    Supported: en, ar, be, da, de, es, fr, id, it, nl, pt, tr, vi, zh, zh-TW"
+  echo "    Supported: zh, en"
   while true; do
     read -r -p "    Language [en]: " input
     LANGUAGE="${input:-}"
-    if [ -z "$LANGUAGE" ] || echo " en ar be da de es fr id it nl pt tr vi zh zh-TW " | grep -q " $LANGUAGE "; then
+    if [ -z "$LANGUAGE" ] || echo " zh en " | grep -q " $LANGUAGE "; then
       break
     fi
     warn "Invalid language code '${LANGUAGE}'. Try again."
@@ -500,7 +500,7 @@ fi
 
 # Validate language code if provided
 if [ -n "$LANGUAGE" ]; then
-  VALID_LANGS="en ar be da de es fr id it nl pt tr vi zh zh-TW"
+  VALID_LANGS="zh en"
   if ! echo " $VALID_LANGS " | grep -q " $LANGUAGE "; then
     error "Invalid language code: ${LANGUAGE}"
     error "Supported: ${VALID_LANGS}"

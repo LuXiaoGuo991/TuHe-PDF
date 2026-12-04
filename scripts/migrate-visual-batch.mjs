@@ -12,8 +12,11 @@ const isMain =
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Normalize a relative path to POSIX separators (`/`), so that Windows
- *  `path.relative()` output (`\\`) matches the `/`-based exemption keys. */
-export const toPosix = (relativePath) => relativePath.split(path.sep).join('/');
+ *  `path.relative()` output (`\\`) matches the `/`-based exemption keys.
+ *  Replace literal backslashes on every platform: `path.sep` is `/` on
+ *  Linux, so splitting by it would leave embedded `\` untouched and the
+ *  Windows-style assertion in migrate-visual-batch.test.ts would fail in CI. */
+export const toPosix = (relativePath) => relativePath.replace(/\\/g, '/');
 
 // 精确的颜色类替换映射：从 Tailwind gray/indigo/green/red/yellow/blue
 // 迁移到 styles.css 中定义的 `.ui-*` 语义组件类。

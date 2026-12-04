@@ -362,6 +362,12 @@ async function validateWorkbench() {
       page,
       '.wb-panel-active iframe[src$="compress-pdf.html"]'
     );
+    // 旧面板在新面板就绪后延迟 220ms 交叉淡出移除（workbench.ts supersededPanel）。
+    // waitForContentFrame 只等新 iframe attached，立即断言 isConnected 会与
+    // 退出动画竞态；先等 merge iframe 真正断开再校验复用结果。
+    await page.waitForFunction((iframe) => !iframe.isConnected, mergeIframe, {
+      timeout: 10_000,
+    });
     check(
       (await page.locator('#tab-list .wb-tab').count()) === 2 &&
         !(await mergeIframe.evaluate((iframe) => iframe.isConnected)),

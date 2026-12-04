@@ -79,7 +79,7 @@ it.each(['/', '/pdf/'])(
       [path.join(fixture, 'scripts/seo-audit.mjs')],
       { env, encoding: 'utf8' }
     );
-    expect(audited).toContain('4 HTML files passed, sitemap clean.');
+    expect(audited).toContain('6 HTML files passed, sitemap clean.');
 
     const base = `https://example.test${baseUrl === '/' ? '' : '/pdf'}`;
     const document = new DOMParser().parseFromString(
@@ -89,9 +89,33 @@ it.each(['/', '/pdf/'])(
     expect(
       document.querySelector('link[rel="canonical"]')?.getAttribute('href')
     ).toBe(`${base}/merge-pdf`);
+    // zh 收敛到根路径（2026-12-04 决策）：hreflang zh 指根，en 指 /en/。
     expect(
       document.querySelector('link[hreflang="zh"]')?.getAttribute('href')
-    ).toBe(`${base}/zh/merge-pdf`);
+    ).toBe(`${base}/merge-pdf`);
+    expect(
+      document.querySelector('link[hreflang="en"]')?.getAttribute('href')
+    ).toBe(`${base}/en/merge-pdf`);
+    expect(
+      document.querySelector('link[hreflang="x-default"]')?.getAttribute('href')
+    ).toBe(`${base}/merge-pdf`);
+    // en 版本 canonical 指向自身语言版本。
+    const enDocument = new DOMParser().parseFromString(
+      fs.readFileSync(path.join(dist, 'en/merge-pdf.html'), 'utf8'),
+      'text/html'
+    );
+    expect(
+      enDocument.querySelector('link[rel="canonical"]')?.getAttribute('href')
+    ).toBe(`${base}/en/merge-pdf`);
+    // 根路径版本承载中文，canonical 指根。
+    const rootDocument = new DOMParser().parseFromString(
+      fs.readFileSync(path.join(dist, 'merge-pdf.html'), 'utf8'),
+      'text/html'
+    );
+    expect(rootDocument.documentElement.getAttribute('lang')).toBe('zh');
+    expect(
+      rootDocument.querySelector('link[rel="canonical"]')?.getAttribute('href')
+    ).toBe(`${base}/merge-pdf`);
     const organization = JSON.parse(
       document.querySelector('script[data-tuhe-pdf-organization]')!.textContent!
     );
@@ -112,7 +136,10 @@ it.each(['/', '/pdf/'])(
       `${base}/docs/`,
     ]);
     expect(sitemap.querySelector('[hreflang="zh"]')?.getAttribute('href')).toBe(
-      `${base}/zh`
+      base
+    );
+    expect(sitemap.querySelector('[hreflang="en"]')?.getAttribute('href')).toBe(
+      `${base}/en`
     );
   },
   20000
