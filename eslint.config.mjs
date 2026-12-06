@@ -28,7 +28,18 @@ export default [
       'public/wasm/**',
     ],
   },
-  { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
+  {
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+        // vite.config.ts define 注入的编译期常量（见 src/types/globals.d.ts），
+        // 否则引用它们的 .ts 文件会被 no-undef 误报。
+        __SIMPLE_MODE__: 'readonly',
+        __DISABLED_TOOLS__: 'readonly',
+      },
+    },
+  },
   pluginJs.configs.recommended,
   ...tseslint.configs.recommended,
   eslintConfigPrettier,
@@ -90,6 +101,16 @@ export default [
       'valid-typeof': 'warn',
       'no-sparse-arrays': 'warn',
       'no-misleading-character-class': 'warn',
+    },
+  },
+  {
+    // 环境声明文件（declare global / declare const …）本就不定义标识符，
+    // no-undef 在这类文件上属规则错配。曾经 367 条 no-undef 告警全部来自
+    // src/types/coherentpdf.global.d.ts，淹没了其余真实告警。
+    // 必须放在上面的通用规则之后，后匹配的 config 才会覆盖 no-undef: 'warn'。
+    files: ['**/*.d.ts'],
+    rules: {
+      'no-undef': 'off',
     },
   },
 ];

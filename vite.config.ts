@@ -275,6 +275,10 @@ export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, __dirname, '');
   const envOf = (key: string): string => process.env[key] ?? fileEnv[key] ?? '';
 
+  // 精简模式唯一开关：模板 context（页脚/导航 partial）与编译期 define 读同一个值，
+  // 默认关闭。生产环境需要完整页脚（备案信息）与完整工具页内容。
+  const simpleMode = envOf('SIMPLE_MODE') === 'true';
+
   console.log('[Vite] Using same-origin local assets only');
 
   const staticCopyTargets = [
@@ -292,7 +296,7 @@ export default defineConfig(({ mode }) => {
         partialDirectory: resolve(__dirname, 'src/partials'),
         context: {
           baseUrl: (process.env.BASE_URL || '/').replace(/\/?$/, '/'),
-          simpleMode: process.env.SIMPLE_MODE === 'true',
+          simpleMode,
           brandName: envOf('VITE_BRAND_NAME'),
           brandLogo: envOf('VITE_BRAND_LOGO'),
           footerText: envOf('VITE_FOOTER_TEXT'),
@@ -337,8 +341,7 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     define: {
-      __SIMPLE_MODE__: JSON.stringify(true),
-      __BRAND_NAME__: JSON.stringify(envOf('VITE_BRAND_NAME')),
+      __SIMPLE_MODE__: JSON.stringify(simpleMode),
       __DISABLED_TOOLS__: JSON.stringify(
         (process.env.DISABLE_TOOLS || '')
           .split(',')

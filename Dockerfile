@@ -30,7 +30,9 @@ COPY . .
 # Pass SIMPLE_MODE environment variable if provided
 ARG SIMPLE_MODE=false
 ENV SIMPLE_MODE=$SIMPLE_MODE
-ARG COMPRESSION_MODE=all
+# 预压缩模式，见 scripts/compress-static-assets.mjs
+# gz（默认，仅 gzip 并保留原文件，配合 nginx gzip_static on）/ g / b / all
+ARG COMPRESSION_MODE=gz
 ENV COMPRESSION_MODE=$COMPRESSION_MODE
 
 # global arg to local arg - BASE_URL is read from env by vite.config.ts
@@ -64,7 +66,7 @@ ENV SITE_URL=$SITE_URL
 
 ENV NODE_OPTIONS="--max-old-space-size=3072"
 
-RUN npm run setup:wasm && npm run build
+RUN npm run setup:wasm && npm run build && npm run compress:static
 
 # Production stage
 FROM ${NGINX_IMAGE}

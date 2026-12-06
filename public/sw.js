@@ -5,7 +5,7 @@
  * Version: 2.0.0
  */
 
-const CACHE_VERSION = 'tuhe-pdf-v3';
+const CACHE_VERSION = 'tuhe-pdf-v4';
 const CACHE_NAME = `${CACHE_VERSION}-static`;
 
 const getBasePath = () => {
@@ -14,7 +14,21 @@ const getBasePath = () => {
   return url.pathname.replace(/\/$/, '') || '';
 };
 
-const buildCriticalAssets = () => [];
+const buildCriticalAssets = () => {
+  // 最小预缓存清单：首页与站点页（HTML 走 network-first，在线时始终取最新，
+  // 离线时这些页面才有缓存可用）。工具页有 115×2 个，体量大且很少离线访问，
+  // 仍按“访问过才缓存”的运行时策略处理。
+  const base = getBasePath();
+  return [
+    `${base}/`,
+    `${base}/en/`,
+    `${base}/about.html`,
+    `${base}/contact.html`,
+    `${base}/privacy.html`,
+    `${base}/terms.html`,
+    `${base}/licensing.html`,
+  ];
+};
 
 self.addEventListener('install', (event) => {
   const CRITICAL_ASSETS = buildCriticalAssets();
@@ -93,6 +107,10 @@ self.addEventListener('fetch', (event) => {
 
   if (isLocal && url.pathname.includes('/locales/')) {
     event.respondWith(networkFirstStrategy(event.request));
+  } else if (isLocal && url.pathname.endsWith('/config.json')) {
+    // 运行时配置（disabledTools / editorDisabledCategories）必须每次向网络取：
+    // 曾经落入 cache-first 分支，一旦缓存就永远返回旧配置，运营侧禁用/恢复工具
+    // 对老用户不生效。这里直接放行，由浏览器 HTTP 缓存与 `cache: 'no-cache'` 处理。
   } else if (shouldCache(url.pathname)) {
     event.respondWith(cacheFirstStrategyWithDedup(event.request));
   } else if (
@@ -164,12 +182,16 @@ async function findCachedFile(fileName, requestUrl) {
     await cache.delete(requestUrl);
   }
 
+  // 兜底：只在“去掉 BASE_URL 前缀后路径完全相同”时复用缓存，用于兼容部署在
+  // 子目录（如 /pdf/）时缓存键与当前路径前缀不一致的历史条目。旧实现只比对
+  // 文件名，会把不同目录下的同名资源（多个 locale/*.json、*.ttf）串用成错误文件。
+  const targetPath = stripBasePath(new URL(requestUrl).pathname);
   const requests = await cache.keys();
   for (const req of requests) {
     const reqUrl = new URL(req.url);
     if (
       reqUrl.origin === location.origin &&
-      reqUrl.pathname.split('/').pop() === fileName
+      stripBasePath(reqUrl.pathname) === targetPath
     ) {
       const response = await cache.match(req);
       if (response) {
@@ -183,6 +205,18 @@ async function findCachedFile(fileName, requestUrl) {
     }
   }
   return null;
+}
+
+/**
+ * 去掉 Service Worker 作用域对应的 BASE_URL 前缀，使子目录部署与根路径部署
+ * 得到同一条相对路径。
+ */
+function stripBasePath(pathname) {
+  const base = getBasePath();
+  if (!base) return pathname;
+  if (pathname === base) return '/';
+  if (pathname.startsWith(`${base}/`)) return pathname.slice(base.length);
+  return pathname;
 }
 
 /**
@@ -227,6 +261,7 @@ const CACHEABLE_EXTENSIONS =
   /\.(js|mjs|css|wasm|whl|zip|json|png|jpg|jpeg|gif|svg|woff|woff2|ttf|gz|br)$/;
 
 function shouldCache(pathname) {
+  if (pathname.endsWith('/config.json')) return false;
   return (
     pathname.includes('/wasm/') ||
     pathname.includes('/libreoffice-wasm/') ||

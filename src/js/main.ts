@@ -22,7 +22,6 @@ import { initWorkbench } from './workbench.js';
 import { initTheme } from './utils/theme.js';
 // 环境背景（流体玻璃 + 流云粒子）；模块自检 canvas 容器，无容器的页面自动跳过。
 import './ambient-bg.js';
-declare const __BRAND_NAME__: string;
 
 const init = async () => {
   initTheme();
@@ -60,88 +59,12 @@ const init = async () => {
     'pdfjs-dist/build/pdf.worker.min.mjs',
     import.meta.url
   ).toString();
-  if (__SIMPLE_MODE__) {
-    const hideBrandingSections = () => {
-      const heroSection = document.getElementById('hero-section');
-      if (heroSection) {
-        heroSection.style.display = 'none';
-      }
-
-      const githubLink = document.querySelector(
-        'a[href*="github.com/alam00000/tuhe-pdf"]'
-      );
-      if (githubLink) {
-        (githubLink as HTMLElement).style.display = 'none';
-      }
-
-      const featuresSection = document.getElementById('features-section');
-      if (featuresSection) {
-        featuresSection.style.display = 'none';
-      }
-
-      const securitySection = document.getElementById(
-        'security-compliance-section'
-      );
-      if (securitySection) {
-        securitySection.style.display = 'none';
-      }
-
-      const faqSection = document.getElementById('faq-accordion');
-      if (faqSection) {
-        faqSection.style.display = 'none';
-      }
-
-      const testimonialsSection = document.getElementById(
-        'testimonials-section'
-      );
-      if (testimonialsSection) {
-        testimonialsSection.style.display = 'none';
-      }
-
-      const supportSection = document.getElementById('support-section');
-      if (supportSection) {
-        supportSection.style.display = 'none';
-      }
-
-      // Hide "Used by companies" section
-      const usedBySection = document.querySelector(
-        '.hide-section'
-      ) as HTMLElement;
-      if (usedBySection) {
-        usedBySection.style.display = 'none';
-      }
-
-      const sectionDividers = document.querySelectorAll('.section-divider');
-      sectionDividers.forEach((divider) => {
-        (divider as HTMLElement).style.display = 'none';
-      });
-
-      const brandName = __BRAND_NAME__ || 'TuHe PDF';
-      document.title = `${brandName} - ${t('simpleMode.title')}`;
-
-      const toolsHeader = document.getElementById('tools-header');
-      if (toolsHeader) {
-        const title = toolsHeader.querySelector('h2');
-        const subtitle = toolsHeader.querySelector('p');
-        if (title) {
-          title.textContent = t('simpleMode.title');
-          title.className =
-            'text-4xl md:text-5xl font-bold ui-text-primary mb-3';
-        }
-        if (subtitle) {
-          subtitle.textContent = t('simpleMode.subtitle');
-          subtitle.className = 'text-lg ui-text-secondary';
-        }
-      }
-
-      const app = document.getElementById('app');
-      if (app) {
-        app.style.paddingTop = '1rem';
-      }
-    };
-
-    hideBrandingSections();
-  }
+  // 精简模式（SIMPLE_MODE）在运行时不再改写页面标题、不再隐藏首页/工具页区块：
+  // 旧的隐藏逻辑按上游 BentoPDF 首页的 id（#hero-section 等）与英文字面标题匹配，
+  // 在当前工作台首页全部失效，却仍会把 230 个工具页标题统一覆盖为
+  // “TuHe PDF - PDF 工具”，并让英文工具页比中文页少三个内容区块。
+  // 现在 SIMPLE_MODE 只影响构建期的页脚/导航 partial（见 vite.config.ts 与
+  // src/partials/footer.html），运行时行为保持中英一致。
 
   // Hide shortcuts buttons on mobile devices (Android/iOS)
   // exclude iPad -> users can connect keyboard and use shortcuts

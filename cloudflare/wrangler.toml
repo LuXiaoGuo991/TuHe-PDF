@@ -2,6 +2,9 @@ name = "tuhe-pdf-cors-proxy"
 main = "cors-proxy-worker.js"
 compatibility_date = "2024-01-01"
 
+# ⚠️ 未启用：TuHe PDF 不在部署链路中使用本 worker（签名校验/签名生成本地完成，
+# 且本站不提供 PDF 时间戳）。本配置仅作历史与自部署参考，详见 README.md。
+
 # Deploy to Cloudflare's global network
 # If you are self hosting change the name to your worker name
 # Run: npx wrangler deploy
@@ -31,9 +34,11 @@ compatibility_date = "2024-01-01"
 # =============================================================================
 # KV NAMESPACE FOR RATE LIMITING
 # =============================================================================
-[[kv_namespaces]]
-binding = "RATE_LIMIT_KV"
-id = "b88e030b308941118cd484e3fcb3ae49"
+# 上游曾在此填入具体 namespace id，已移除（避免公开仓库暴露账号资源标识）。
+# 启用限流时按上面第 2 条创建自己的 namespace，再用返回的 id 取消下面注释。
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT_KV"
+# id = "<your-kv-namespace-id>"
 
 # Optional: Custom domain routing
 # routes = [

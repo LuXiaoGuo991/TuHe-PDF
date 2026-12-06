@@ -1,6 +1,10 @@
 /**
  * TuHe PDF CORS Proxy Worker
  *
+ * ⚠️ 未启用：TuHe PDF 的签名校验/签名生成全程在浏览器本地完成，本站不通过
+ * 代理获取证书链，也不提供 PDF 时间戳。本文件仅作历史与自部署参考保留，
+ * 详见同目录 README.md。
+ *
  * This Cloudflare Worker proxies certificate requests for the digital signing tool.
  * It fetches certificates from external CAs that don't have CORS headers enabled
  * and returns them with proper CORS headers.

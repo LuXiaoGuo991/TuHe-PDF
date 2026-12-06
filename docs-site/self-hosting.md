@@ -25,15 +25,16 @@ docker compose up -d --build
 
 `Dockerfile` 支持以下常用构建参数（`docker build --build-arg` 或 compose 的 `build.args`）：
 
-| 参数                                                       | 说明                                             | 默认值               |
-| ---------------------------------------------------------- | ------------------------------------------------ | -------------------- |
-| `SITE_URL`                                                 | 站点规范 URL，用于 canonical/sitemap 等 SEO 信号 | `https://tuhepdf.cn` |
-| `BASE_URL`                                                 | 部署到子目录时使用，如 `/pdf/`                   | 空（根路径）         |
-| `VITE_DEFAULT_LANGUAGE`                                    | 默认界面语言，如 `zh`、`en`                      | 由构建配置决定       |
-| `VITE_BRAND_NAME` / `VITE_BRAND_LOGO` / `VITE_FOOTER_TEXT` | 自定义品牌名、Logo、页脚文字                     | TuHe PDF             |
-| `SIMPLE_MODE`                                              | 精简模式构建                                     | `false`              |
-| `DISABLE_TOOLS`                                            | 禁用指定工具                                     | 空                   |
-| `VITE_TESSERACT_AVAILABLE_LANGUAGES`                       | 随包携带的 OCR 语言数据列表                      | 由构建配置决定       |
+| 参数                                                       | 说明                                                                    | 默认值               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------- |
+| `SITE_URL`                                                 | 站点规范 URL，用于 canonical/sitemap 等 SEO 信号                        | `https://tuhepdf.cn` |
+| `BASE_URL`                                                 | 部署到子目录时使用，如 `/pdf/`                                          | 空（根路径）         |
+| `VITE_DEFAULT_LANGUAGE`                                    | 默认界面语言，如 `zh`、`en`                                             | 由构建配置决定       |
+| `VITE_BRAND_NAME` / `VITE_BRAND_LOGO` / `VITE_FOOTER_TEXT` | 自定义品牌名、Logo、页脚文字                                            | TuHe PDF             |
+| `SIMPLE_MODE`                                              | 精简模式构建（页脚/导航使用精简 partial）                               | `false`              |
+| `COMPRESSION_MODE`                                         | 静态资源预压缩模式：`gz`（默认，仅 gzip 并保留原文件）、`g`、`b`、`all` | `gz`                 |
+| `DISABLE_TOOLS`                                            | 禁用指定工具                                                            | 空                   |
+| `VITE_TESSERACT_AVAILABLE_LANGUAGES`                       | 随包携带的 OCR 语言数据列表                                             | 由构建配置决定       |
 
 自建部署建议将 `SITE_URL` 改为你自己的域名，避免 SEO 规范链接指回官方站。
 

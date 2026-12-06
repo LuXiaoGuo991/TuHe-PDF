@@ -512,10 +512,6 @@
     "error": "Error",
     "failedToLoad": "Failed to load"
   },
-  "simpleMode": {
-    "title": "PDF Tools",
-    "subtitle": "Select a tool to get started"
-  },
   "disabledTool": {
     "title": "Tool Unavailable",
     "heading": "This tool has been disabled",
