@@ -24,10 +24,11 @@ const ALLOWED_PATH_PATTERNS = [
   /(^|\/)caissuers(\/|$)/i,
 ];
 
+// 仅保留中国大陆实测可达的 TSA（2026-12-07 自大陆网络多轮 HTTPS 实测）。
+// 已移除 timestamp.digicert.com（大陆 443 端口不通、HTTPS 全部超时）与
+// ts.ssl.com（大陆 HTTPS 证书名不匹配/超时；两者经境外通道验证服务本身正常）。
 const ALLOWED_TSA_HOSTS = new Set([
-  'timestamp.digicert.com',
   'timestamp.sectigo.com',
-  'ts.ssl.com',
   'freetsa.org',
   'tsa.mesign.com',
 ]);
