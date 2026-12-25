@@ -638,6 +638,8 @@
     },
     "homeSearchPlaceholder": "搜索 PDF 工具、格式或功能…",
     "clearSearch": "清空搜索",
+    "searchResultsAria": "工具搜索结果",
+    "searchNoResults": "没有找到相关工具，试试「合并」「图片」或英文名称",
     "tabBusyHint": "包含未完成任务或正在处理"
   },
   "theme": {

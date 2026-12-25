@@ -638,6 +638,8 @@
     },
     "homeSearchPlaceholder": "Search PDF tools, formats, or tasks…",
     "clearSearch": "Clear search",
+    "searchResultsAria": "Tool search results",
+    "searchNoResults": "No matching tools — try “merge”, “image”, or a tool name in another language",
     "tabBusyHint": "Unfinished task or processing in progress"
   },
   "theme": {

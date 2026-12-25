@@ -9,6 +9,11 @@
 import { createIcons, icons } from 'lucide';
 import '@phosphor-icons/web/regular';
 import { createLanguageSwitcher } from './i18n/language-switcher.js';
+import {
+  buildToolSearchIndex,
+  searchToolIndex,
+  type ToolSearchEntry,
+} from './workbench-tool-search.js';
 
 interface WorkbenchTool {
   id: string;
@@ -86,6 +91,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
   const tabs = new Map<string, TabEntry>();
   let activeTabId: string | null = null;
+  let closeHomeSearchDropdown: () => void = () => {};
 
   const toolIndex = new Map<string, WorkbenchTool>();
   categories.forEach((category) => {
@@ -548,6 +554,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
   const setHomeVisible = (visible: boolean) => {
     home.classList.toggle('hidden-home', !visible);
+    if (!visible) closeHomeSearchDropdown();
   };
 
   /**
@@ -1134,69 +1141,288 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     homeSearchWrap?.querySelector<HTMLElement>('.tuhe-search-kbd');
   const homeSearchClear = document.getElementById('home-search-clear');
   const homeQuickGrid = home.querySelector<HTMLElement>('.tuhe-quick-grid');
-  const homeEmpty = document.getElementById('home-search-empty');
   const isMacPlatform = navigator.userAgent.toUpperCase().includes('MAC');
 
   if (homeSearchKbd) {
     homeSearchKbd.textContent = isMacPlatform ? '⌘ K' : 'Ctrl K';
   }
 
-  const filterHomeTools = (value: string) => {
-    const query = value.trim().toLocaleLowerCase();
-    let visibleCount = 0;
-    home.querySelectorAll<HTMLElement>('[data-home-tool]').forEach((tool) => {
-      const toolId = tool.dataset.openTool || '';
-      const haystack = [tool.textContent || '', toolId]
-        .join(' ')
-        .toLocaleLowerCase();
-      const matches = !query || haystack.includes(query);
-      const wasHidden = tool.hidden;
-      tool.hidden = !matches;
-      if (matches) {
-        visibleCount += 1;
-        if (wasHidden && !prefersReducedMotion()) {
-          tool.classList.remove('is-filter-entering');
-          requestAnimationFrame(() => {
-            tool.classList.add('is-filter-entering');
-          });
-        }
-      }
-    });
-    homeEmpty?.classList.toggle('visible', visibleCount === 0);
-    homeSearchClear?.classList.toggle('hidden', !value);
-    homeSearchWrap?.classList.toggle('has-value', Boolean(value));
+  const homeSearchIndex = buildToolSearchIndex(categories, {
+    translateToolName,
+    translateToolSubtitle,
+    translateCategoryName: (category) => {
+      const categoryKey = categoryTranslationKeys[category.name];
+      return categoryKey ? t(categoryKey) : category.name;
+    },
+    isToolDisabled: deps.isToolDisabled,
+  });
+  const homeSearchResults = document.createElement('div');
+  homeSearchResults.id = 'home-search-results';
+  homeSearchResults.className = 'tuhe-search-results';
+  homeSearchResults.setAttribute('role', 'listbox');
+  homeSearchResults.setAttribute(
+    'aria-label',
+    deps.t('workbench.searchResultsAria')
+  );
+  homeSearchResults.hidden = true;
+  homeSearchWrap?.appendChild(homeSearchResults);
+  homeSearch?.setAttribute('role', 'combobox');
+  homeSearch?.setAttribute('aria-autocomplete', 'list');
+  homeSearch?.setAttribute('aria-expanded', 'false');
+  homeSearch?.setAttribute('aria-controls', homeSearchResults.id);
+
+  let homeSearchMatches: ToolSearchEntry[] = [];
+  let activeSearchIndex = -1;
+
+  const syncHomeSearchClear = () => {
+    const hasValue = Boolean(homeSearch?.value);
+    homeSearchClear?.classList.toggle('hidden', !hasValue);
+    homeSearchWrap?.classList.toggle('has-value', hasValue);
   };
 
-  homeSearch?.addEventListener('input', () =>
-    filterHomeTools(homeSearch.value)
-  );
+  const closeResults = () => {
+    homeSearchResults.hidden = true;
+    homeSearch?.setAttribute('aria-expanded', 'false');
+    homeSearch?.removeAttribute('aria-activedescendant');
+    homeSearchMatches = [];
+    activeSearchIndex = -1;
+  };
+  closeHomeSearchDropdown = closeResults;
+
+  const updateActiveSearchOption = () => {
+    const options = Array.from(
+      homeSearchResults.querySelectorAll<HTMLElement>('[role="option"]')
+    );
+    options.forEach((option, index) => {
+      const active = index === activeSearchIndex;
+      option.classList.toggle('is-active', active);
+      option.setAttribute('aria-selected', String(active));
+      if (active) option.scrollIntoView?.({ block: 'nearest' });
+    });
+    const current = options[activeSearchIndex];
+    if (current) {
+      homeSearch?.setAttribute('aria-activedescendant', current.id);
+    } else {
+      homeSearch?.removeAttribute('aria-activedescendant');
+    }
+  };
+
+  const openHomeSearchTool = (toolId: string) => {
+    if (!toolIndex.has(toolId) || deps.isToolDisabled(toolId)) return;
+    closeResults();
+    openTab(toolId);
+  };
+
+  const renderHomeSearchResults = () => {
+    if (!homeSearch || !homeSearch.value.trim()) {
+      closeResults();
+      return;
+    }
+    homeSearchMatches = searchToolIndex(homeSearchIndex, homeSearch.value, 10);
+    activeSearchIndex = homeSearchMatches.length > 0 ? 0 : -1;
+    homeSearchResults.textContent = '';
+    homeSearchResults.hidden = false;
+    homeSearch.setAttribute('aria-expanded', 'true');
+
+    if (homeSearchMatches.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'tuhe-search-empty';
+      empty.setAttribute('role', 'status');
+      empty.textContent = deps.t('workbench.searchNoResults');
+      homeSearchResults.appendChild(empty);
+      updateActiveSearchOption();
+      return;
+    }
+
+    homeSearchMatches.forEach((entry, index) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'tuhe-search-option';
+      option.id = `home-search-option-${entry.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'tuhe-search-option-icon';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      const icon = document.createElement('i');
+      if (entry.icon.startsWith('ph-')) {
+        icon.className = `ph ${entry.icon}`;
+      } else {
+        icon.className = 'w-4 h-4';
+        icon.setAttribute('data-lucide', entry.icon);
+      }
+      iconWrap.appendChild(icon);
+
+      const textWrap = document.createElement('span');
+      textWrap.className = 'tuhe-search-option-text';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'tuhe-search-option-name';
+      nameEl.textContent = entry.name;
+      textWrap.appendChild(nameEl);
+      if (entry.subtitle) {
+        const subEl = document.createElement('span');
+        subEl.className = 'tuhe-search-option-subtitle';
+        subEl.textContent = entry.subtitle;
+        textWrap.appendChild(subEl);
+      }
+
+      const categoryEl = document.createElement('span');
+      categoryEl.className = 'tuhe-search-option-category';
+      categoryEl.textContent = entry.categoryLabel;
+
+      option.append(iconWrap, textWrap, categoryEl);
+      option.addEventListener('mousedown', (event) => event.preventDefault());
+      option.addEventListener('mousemove', () => {
+        if (activeSearchIndex !== index) {
+          activeSearchIndex = index;
+          updateActiveSearchOption();
+        }
+      });
+      option.addEventListener('click', () => openHomeSearchTool(entry.id));
+      homeSearchResults.appendChild(option);
+    });
+
+    refreshIcons();
+    updateActiveSearchOption();
+  };
+
+  const readLocaleValue = (source: unknown, pathKey: string): string => {
+    let current: unknown = source;
+    for (const segment of pathKey.split('.')) {
+      if (!current || typeof current !== 'object') return '';
+      current = (current as Record<string, unknown>)[segment];
+    }
+    return typeof current === 'string' ? current : '';
+  };
+
+  const storedLang = (() => {
+    try {
+      return localStorage.getItem('i18nextLng') || '';
+    } catch {
+      return '';
+    }
+  })();
+  const currentLang = (
+    storedLang ||
+    document.documentElement.lang ||
+    'zh'
+  ).toLowerCase();
+  const otherLang = currentLang.startsWith('en') ? 'zh' : 'en';
+  let otherLocaleLoaded = false;
+  let otherLocalePromise: Promise<void> | null = null;
+
+  const ensureOtherLocaleTerms = () => {
+    if (otherLocaleLoaded || otherLocalePromise) return;
+    otherLocalePromise = fetch(
+      `${import.meta.env.BASE_URL}locales/${otherLang}/tools.json`
+    )
+      .then((response) => {
+        if (!response.ok) throw new Error('Locale request failed');
+        return response.json() as Promise<Record<string, unknown>>;
+      })
+      .then((data) => {
+        homeSearchIndex.forEach((entry) => {
+          const rawTool = toolIndex.get(entry.id);
+          const toolKey = rawTool && toolTranslationKeys[rawTool.name];
+          const toolPath = toolKey
+            ?.replace(/^tools:/, '')
+            .replace(/^common:/, '');
+          const altName = toolPath
+            ? readLocaleValue(data, `${toolPath}.name`)
+            : '';
+          const altSubtitle = toolPath
+            ? readLocaleValue(data, `${toolPath}.subtitle`)
+            : '';
+          const catKey = categoryTranslationKeys[entry.category];
+          const catPath = catKey
+            ?.replace(/^tools:/, '')
+            .replace(/^common:/, '');
+          const altCategory = catPath ? readLocaleValue(data, catPath) : '';
+          entry.aliases = Array.from(
+            new Set([...entry.aliases, altName].filter(Boolean))
+          );
+          entry.details = Array.from(
+            new Set(
+              [...entry.details, altSubtitle, altCategory].filter(Boolean)
+            )
+          );
+        });
+        otherLocaleLoaded = true;
+      })
+      .catch(() => {
+        otherLocaleLoaded = true;
+      })
+      .finally(() => {
+        if (homeSearch?.value.trim() && !homeSearchResults.hidden) {
+          renderHomeSearchResults();
+        }
+      });
+  };
+
+  homeSearch?.addEventListener('input', (event) => {
+    if ((event as InputEvent).isComposing) return;
+    syncHomeSearchClear();
+    renderHomeSearchResults();
+    if (homeSearch.value.trim()) ensureOtherLocaleTerms();
+  });
+  homeSearch?.addEventListener('compositionend', () => {
+    syncHomeSearchClear();
+    renderHomeSearchResults();
+    if (homeSearch.value.trim()) ensureOtherLocaleTerms();
+  });
+  homeSearch?.addEventListener('focus', () => {
+    if (homeSearch.value.trim()) renderHomeSearchResults();
+  });
   homeSearch?.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!homeSearch.value.trim()) return;
       event.preventDefault();
-      home
-        .querySelector<HTMLElement>('[data-home-tool]:not([hidden])')
-        ?.click();
+      if (homeSearchResults.hidden) {
+        renderHomeSearchResults();
+        return;
+      }
+      if (homeSearchMatches.length === 0) return;
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      activeSearchIndex =
+        (activeSearchIndex + step + homeSearchMatches.length) %
+        homeSearchMatches.length;
+      updateActiveSearchOption();
+    } else if (event.key === 'Enter') {
+      if (!homeSearch.value.trim()) return;
+      event.preventDefault();
+      if (homeSearchResults.hidden) renderHomeSearchResults();
+      const target =
+        homeSearchMatches[activeSearchIndex] || homeSearchMatches[0];
+      if (target) openHomeSearchTool(target.id);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (homeSearch.value) {
+      if (!homeSearchResults.hidden) {
+        closeResults();
+      } else if (homeSearch.value) {
         homeSearch.value = '';
-        filterHomeTools('');
+        syncHomeSearchClear();
       } else {
         homeSearch.blur();
       }
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      home
-        .querySelector<HTMLElement>('[data-home-tool]:not([hidden])')
-        ?.focus();
+    } else if (event.key === 'Tab') {
+      closeResults();
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target as Node | null;
+    if (homeSearchWrap && target && !homeSearchWrap.contains(target)) {
+      closeResults();
     }
   });
 
   homeSearchClear?.addEventListener('click', () => {
     if (!homeSearch) return;
     homeSearch.value = '';
-    filterHomeTools('');
+    closeResults();
+    syncHomeSearchClear();
     homeSearch.focus();
   });
 
