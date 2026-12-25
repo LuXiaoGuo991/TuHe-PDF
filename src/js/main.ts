@@ -21,14 +21,14 @@ import {
 import { initWorkbench } from './workbench.js';
 import { initTheme } from './utils/theme.js';
 import { initUiPolish } from './utils/ui-polish.js';
-// 环境背景（流体玻璃 + 流云粒子）；模块自检 canvas 容器，无容器的页面自动跳过。
+// 环境背景（纸感柔光 + CSS 纸面兜底）；模块自检 canvas 容器，无容器的页面自动跳过。
 import './ambient-bg.js';
 
 const init = async () => {
   initTheme();
   initUiPolish();
   // 嵌入检测：在主页工作台的 iframe 中打开时给 body 加 embedded-tool 标记，
-  // 工具页据此透出主页 WebGL 流体（见 styles.css「嵌入态」一节）。
+  // 工具页据此使用干净的中性纸面/炭灰底（见 styles.css「嵌入态」一节）。
   // 独立访问的页面不受影响。
   if (window.top !== window.self) {
     document.body.classList.add('embedded-tool');

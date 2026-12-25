@@ -1130,8 +1130,8 @@ body:has(#workbench) {
 }
 
 /* 首页环境背景容器：固定在视口最底层（z-index:-1 位于 body 传播背景之上、
- * 内容之下）。容器自身的 CSS 渐变就是 WebGL 不可用 / prefers-reduced-motion
- * 时的兜底画面，canvas 只是叠加其上的动效层。 */
+ * 内容之下）。容器自身的 CSS 纸感渐变是 WebGL 不可用 / prefers-reduced-motion
+ * 时的兜底画面；首页 WebGL 纸感柔光画布叠加其上，色调与兜底保持同源。 */
 .tuhe-ambient-bg {
   position: fixed;
   inset: 0;
@@ -1140,26 +1140,21 @@ body:has(#workbench) {
   overflow: hidden;
   background:
     radial-gradient(
-      ellipse 70% 50% at 18% 0%,
-      color-mix(in srgb, var(--color-action) 16%, transparent),
-      transparent 70%
+      ellipse 70% 54% at 12% 90%,
+      color-mix(in srgb, var(--color-action) 5%, transparent),
+      transparent 72%
     ),
     radial-gradient(
-      ellipse 55% 45% at 88% 88%,
-      color-mix(in srgb, var(--color-focus) 10%, transparent),
-      transparent 72%
+      ellipse 64% 52% at 90% 10%,
+      color-mix(in srgb, var(--color-focus) 4%, transparent),
+      transparent 74%
     ),
     var(--color-canvas);
 }
 
-/* 顶栏下沿垫层：顶栏本身已完全透明（2026-09-26，见 .wb-topbar），这垫层是
- * 顶栏文字对比度的唯一来源，同步加强：文字落点（约 28px 高度）从原配方
- * 实测的 ~57%/~61% canvas 提到 ~77%/~81%。仍只在顶部 104px 内淡出，
- * 横向大面积仍是流体本体，读感是「流体向上渐暗」而非一条栏。
- * 必须是 ::after 而不是容器自身的 background —— 容器背景被两层 canvas
- * （WebGL 流体 + 粒子）整块盖住，只有晚于 canvas 绘制的伪元素才在它们之上。
- * 层序（容器 stacking context 内）：gl 流体 z0 → 内容薄雾 ::before z1 →
- * fx 粒子 z2 → 顶栏垫层 ::after z3。 */
+/* 顶栏下沿垫层：顶栏本身透明（见 .wb-topbar），垫层只压住纸面最上方约 104px，
+ * 稳定顶栏次级文字对比度。必须在 canvas 之后绘制（::after z3）才不被画布盖住。
+ * 层序：纸感 canvas z0 → 正文薄雾 ::before z1 → 顶栏垫层 ::after z3。 */
 .tuhe-ambient-bg::after {
   content: '';
   position: absolute;
@@ -1174,12 +1169,9 @@ body:has(#workbench) {
   );
 }
 
-/* 正文对比度薄雾（原 #tuhe-home 的 background，2026-12-02 移入环境层）：
- * 只压在流体（z0）之上、粒子（z2）之下——流体明暗波动仍被拉回 canvas
- * 基线保住正文 AA，而粒子漂在薄雾之上不再被洗淡（亮色主题尤甚）。
- * 配方与原 #tuhe-home 垫层完全一致；几何跟随工作区中心：水平偏移 =
- * 侧栏宽度的一半（收起 88/2=44px，展开 312/2=156px），移动端抽屉不占
- * 布局宽度故归零。仅工作台首页挂载（站点页正文自带 strong 玻璃卡）。 */
+/* 正文区柔和纸光薄雾：纸感底色本身已贴近 --color-canvas，仅保留一层轻径向
+ * 渐变让中央文字区更均匀。几何跟随工作区中心：水平偏移 = 侧栏外占位宽度的一半
+ * （收起 88/2=44px，展开外占位仍为 312px，312/2=156px），移动端抽屉归零。 */
 body:has(#tuhe-home) .tuhe-ambient-bg::before {
   content: '';
   position: absolute;
@@ -1189,8 +1181,8 @@ body:has(#tuhe-home) .tuhe-ambient-bg::before {
   --veil-shift-x: 44px;
   background: radial-gradient(
     ellipse 74% 66% at calc(50% + var(--veil-shift-x)) 50%,
-    color-mix(in srgb, var(--color-canvas) 74%, transparent) 0%,
-    color-mix(in srgb, var(--color-canvas) 46%, transparent) 55%,
+    color-mix(in srgb, var(--color-canvas) 48%, transparent) 0%,
+    color-mix(in srgb, var(--color-canvas) 24%, transparent) 55%,
     transparent 84%
   );
 }
@@ -1208,24 +1200,18 @@ body:has(#tool-rail.rail-expanded) .tuhe-ambient-bg::before {
   }
 }
 
-/* 亮色兜底：浅底上同样的 brand 光晕会显得很淡，单独加重一档，让 WebGL 不可用 /
- * prefers-reduced-motion 的静帧画面与加重后的亮色流体观感一致。 */
+/* 亮色兜底：极淡暖苔/雾青染色收敛在 7%/4%，不出现大片绿雾。 */
 [data-theme='light'] .tuhe-ambient-bg {
   background:
     radial-gradient(
-      ellipse 76% 56% at 16% 0%,
-      color-mix(in srgb, var(--color-action) 34%, transparent),
+      ellipse 72% 56% at 12% 90%,
+      color-mix(in srgb, var(--color-action) 7%, transparent),
       transparent 72%
     ),
     radial-gradient(
-      ellipse 62% 50% at 90% 86%,
-      color-mix(in srgb, var(--color-focus) 22%, transparent),
+      ellipse 64% 52% at 90% 10%,
+      color-mix(in srgb, var(--color-focus) 4%, transparent),
       transparent 74%
-    ),
-    radial-gradient(
-      ellipse 52% 44% at 80% 20%,
-      color-mix(in srgb, var(--color-brand-accent) 10%, transparent),
-      transparent 76%
     ),
     var(--color-canvas);
 }
@@ -1239,6 +1225,12 @@ body:has(#tool-rail.rail-expanded) .tuhe-ambient-bg::before {
   );
 }
 
+/* 长阅读页（calm：about / contact / licensing / privacy / terms / 404）
+ * 回归纯净中性纸面/炭灰底，不叠加任何色雾（置于亮色兜底之后以覆盖渐变）。 */
+.tuhe-ambient-bg.is-calm {
+  background: var(--color-canvas);
+}
+
 .tuhe-ambient-bg canvas {
   position: absolute;
   inset: 0;
@@ -1247,13 +1239,14 @@ body:has(#tool-rail.rail-expanded) .tuhe-ambient-bg::before {
   display: block;
 }
 
-/* 显式层序：流体在下、粒子在上，中间留给 ::before 正文薄雾。 */
 #tuhe-ambient-gl {
   z-index: 0;
 }
 
+/* 旧粒子画布 DOM 保留以兼容 partial 结构，粒子已停用故不再显示。 */
 #tuhe-ambient-fx {
   z-index: 2;
+  display: none;
 }
 
 .tuhe-ambient-bg canvas.is-fallback,
@@ -1299,13 +1292,8 @@ body.tuhe-ambient:not(:has(.tuhe-ambient-bg))::before {
 }
 
 /* 正文卡片（法律页 / 关于页 / 联系页）。
- *
- * 2026-09-15：站点页接入首页的流体 + 粒子背景后，正文背后不再是接近纯色的
- * canvas，而是明暗起伏的流体。原用的 --glass-bg 在暗色只有 4.5% 白、亮色
- * 52% 白，Chromium 像素探针实测正文对比度最差 p5 掉到 2.96（亮色 4.47），
- * 低于 WCAG AA —— 而改动前是 4.73 / 5.4x。
- * 改用 --glass-bg-strong（暗 0.72 / 亮 0.82）后，正文最差 p5 回到 6.24 /
- * 5.04，卡片外围的流体与粒子仍完整可见，背景与首页保持同源。 */
+ * 站点页已切换为 calm 纯色纸面/炭灰底，卡片继续使用 --glass-bg-strong 保持
+ * 纸卡层次与充足的正文对比度，外围背景干净无干扰。 */
 body.tuhe-ambient .legal-content {
   background: var(--glass-bg-strong);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
@@ -1768,16 +1756,19 @@ body.tuhe-ambient > footer {
   flex-direction: column;
   flex-shrink: 0;
   width: var(--rail-w-collapsed);
-  /* 2026-09-26：侧栏收起态无任何栏背景——流体背景全屏铺开，栏里只剩
-   * 「展开按钮 + 可滚动图标/卡片 + 底部信息」，直接漂在流体上。
-   * 2026-12-02：展开态恢复一层薄磨砂底（见下方 min-width 媒体查询），
-   * 压住流体明暗波动稳住卡片文字，粒子流动仍透出；移动端抽屉态在下方
-   * 媒体查询里维持更重的实色 + 边线 + 模糊。 */
-  background: transparent;
+  /* 收起态完全无底色、无边线、无阴影，图标直接浮在纸面上；
+   * 外边距与圆角在展开态过渡展开，收起时 margin 归零不外溢阴影到视口左缘。 */
+  margin: 0;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  box-shadow: none;
   transition:
     width 0.28s var(--ease-out-quart),
-    background 0.24s ease,
-    border-color 0.24s ease;
+    margin 0.28s var(--ease-out-quart),
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.28s ease;
   overflow: hidden;
 }
 
@@ -1785,15 +1776,22 @@ body.tuhe-ambient > footer {
   width: var(--rail-w-expanded);
 }
 
-/* 展开态薄磨砂底（仅桌面端；收起态保持全透明）。不透明度刻意压低、
- * 模糊取 8px（低于全局 --glass-blur 16px）：流体与粒子被柔化成缓慢
- * 漂移的光斑而非清晰颗粒，「看得出在流动」但不与文字抢对比度。 */
+/* 桌面展开态：独立「纸面板」悬浮在工作台左侧。
+ * 外边距 8/12/12/8（合计横向 20px）+ 面板宽 calc(312-20)=292px → 外占位仍为
+ * 312px，工作区几何与首页薄雾偏移不变，但面板四周与顶栏、底边、主页之间
+ * 都留出呼吸缝，彻底消除贴边通顶的 border-right 直角分割线。 */
 @media (min-width: 769px) {
   #tool-rail.rail-expanded {
-    background: color-mix(in srgb, var(--color-canvas) 46%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
-    backdrop-filter: blur(12px) saturate(1.2);
-    border-right: 1px solid var(--glass-border);
+    width: calc(var(--rail-w-expanded) - 20px);
+    margin: 8px 12px 12px 8px;
+    background-color: color-mix(in srgb, var(--color-surface) 86%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.08);
+    backdrop-filter: blur(16px) saturate(1.08);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 14px 32px -16px rgba(20, 25, 22, 0.16),
+      var(--glass-shadow);
   }
 }
 
@@ -2123,16 +2121,24 @@ body.tuhe-ambient > footer {
 }
 
 .rail-card:hover {
-  background: color-mix(in srgb, var(--color-surface-raised) 78%, transparent);
-  border-color: var(--color-action-hover);
+  background: color-mix(in srgb, var(--color-surface-raised) 88%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 36%,
+    var(--color-border)
+  );
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow);
 }
 
 .rail-card.rail-card-active {
-  background: color-mix(in srgb, var(--color-action) 16%, transparent);
-  border-color: var(--color-action);
+  background: color-mix(in srgb, var(--color-action) 11%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 55%,
+    var(--glass-border)
+  );
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow);
@@ -2146,8 +2152,8 @@ body.tuhe-ambient > footer {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  /* 图标托块与卡片同属一层玻璃：同样的顶高光，深浅一致才不会读成两块材质。 */
-  background: color-mix(in srgb, var(--color-action) 12%, transparent);
+  /* 中性纸灰托块 + 苔绿图标，减少绿色底面积，把绿色留给激活图标芯。 */
+  background: color-mix(in srgb, var(--color-surface-sunken) 52%, transparent);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
   color: var(--color-action-hover);
   font-size: 19px;
@@ -2216,8 +2222,12 @@ body.tuhe-ambient > footer {
 /* 顺序放在 :hover 之后——此前 hover 规则排在激活态之后且同为 (0,2,0)，
  * 悬停当前工具时激活色会被 hover 色压掉。 */
 #tool-rail:not(.rail-expanded) .rail-card.rail-card-active {
-  background: color-mix(in srgb, var(--color-action) 16%, transparent);
-  border-color: var(--color-action);
+  background: color-mix(in srgb, var(--color-action) 11%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 55%,
+    var(--glass-border)
+  );
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
@@ -2567,9 +2577,8 @@ body.tuhe-ambient > footer {
 
 .wb-panel {
   position: absolute;
-  /* 正式形态（2026-09-26 用户确认）：面板全出血、无轮廓——无边框/圆角/阴影/
-   * 底色，主页 WebGL 流体直接成为工具页背景（工具页 body.embedded-tool 透明，
-   * 见「嵌入态」一节），内容层次由页内玻璃卡片承担。 */
+  /* 面板全出血：外层无边框/圆角/阴影/底色，嵌入工具页 body.embedded-tool
+   * 自带不透明中性纸面/炭灰底（见「嵌入态」一节），内容层次由页内卡片承担。 */
   inset: 0;
   display: none;
   overflow: hidden;
@@ -2624,11 +2633,9 @@ body.tuhe-ambient > footer {
   height: 100%;
   border: none;
   display: block;
-  /* 透明：配合工具页 body.embedded-tool 的透明背景，透出主页流体。 */
   background: transparent;
-  /* 就绪门控：工具页首帧会先画自身实色底再被 embedded-tool 透明化，
-     load + 首帧绘制完成前隐藏 iframe，物理性屏蔽闪底；
-     就绪后内容自流体中浮起（淡入 + 轻微上移），背景全程不暗。 */
+  /* 就绪门控：load + 首帧绘制完成前隐藏 iframe，避免加载中闪底；
+     就绪后内容淡入 + 轻微上移，背景始终是干净纸面。 */
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -2750,17 +2757,18 @@ body.tuhe-ambient > footer {
   justify-content: center;
   width: 76px;
   height: 76px;
-  border-radius: 18px;
+  border-radius: 20px;
+  /* 暖白瓷牌：中性纸面 + 发丝边 + 柔和落影，去掉绿色光晕，让标志本身发声。 */
   background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--color-action) 22%, transparent),
-    color-mix(in srgb, var(--color-action) 8%, transparent)
+    150deg,
+    color-mix(in srgb, var(--color-surface) 94%, transparent),
+    color-mix(in srgb, var(--color-surface-raised) 88%, transparent)
   );
-  border: 1px solid
-    color-mix(in srgb, var(--color-action) 30%, var(--glass-border));
+  border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
-    0 6px 14px color-mix(in srgb, var(--color-action) 14%, transparent);
+    0 10px 24px -12px rgba(28, 34, 30, 0.16),
+    var(--glass-shadow);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
   margin-bottom: 20px;
@@ -2781,7 +2789,7 @@ body.tuhe-ambient > footer {
 }
 
 .tuhe-title .tuhe-title-cn {
-  color: var(--color-action-hover);
+  color: var(--color-text-primary);
 }
 
 .tuhe-subtitle {
@@ -2929,12 +2937,14 @@ input[type='radio'] {
   justify-content: center;
   gap: 9px;
   padding: 16px 12px;
-  border-radius: 10px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 2px 6px -2px rgba(28, 34, 30, 0.05);
   color: var(--color-text-primary);
   font-size: 13px;
   font-weight: 600;
@@ -2942,9 +2952,9 @@ input[type='radio'] {
   min-height: 94px;
   animation: tuhe-card-in 0.36s var(--ease-out-quart) both;
   transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .tuhe-quick-card:nth-child(2) {
@@ -2975,7 +2985,7 @@ input[type='radio'] {
   inset: 0;
   background: radial-gradient(
     140px circle at var(--spot-x, 50%) var(--spot-y, 20%),
-    color-mix(in srgb, var(--color-action) 15%, transparent),
+    color-mix(in srgb, var(--color-action) 6%, transparent),
     transparent 75%
   );
   opacity: 0;
@@ -2993,20 +3003,24 @@ input[type='radio'] {
 }
 
 .tuhe-quick-card:hover {
-  background: color-mix(in srgb, var(--color-surface-raised) 68%, transparent);
+  background: var(--color-surface);
   border-color: color-mix(
     in srgb,
-    var(--color-action) 68%,
-    var(--glass-border)
+    var(--color-action) 32%,
+    var(--color-border)
   );
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
-    0 4px 10px color-mix(in srgb, var(--color-action) 12%, transparent);
+    0 10px 24px -12px rgba(28, 34, 30, 0.16);
 }
 
 .tuhe-quick-card:active {
-  background: color-mix(in srgb, var(--color-action) 14%, transparent);
-  border-color: var(--color-action);
+  background: color-mix(in srgb, var(--color-action) 7%, var(--color-surface));
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 48%,
+    var(--color-border)
+  );
 }
 
 .tuhe-quick-card:focus-visible {
@@ -3024,19 +3038,21 @@ input[type='radio'] {
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--color-action) 10%, transparent);
-  color: var(--color-action-hover);
+  background: color-mix(in srgb, var(--color-surface-sunken) 58%, transparent);
+  color: var(--color-text-secondary);
   font-size: 22px;
   line-height: 1;
   transition:
     transform 0.2s var(--ease-out-quart),
-    background-color 0.18s ease;
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .tuhe-quick-card:hover i,
 .tuhe-quick-card:hover .ph {
-  transform: translateY(-2px) scale(1.06);
-  background: color-mix(in srgb, var(--color-action) 16%, transparent);
+  transform: translateY(-2px) scale(1.05);
+  background: color-mix(in srgb, var(--color-action) 11%, transparent);
+  color: var(--color-action-hover);
 }
 
 .tuhe-quick-card.is-filter-entering {
@@ -3136,32 +3152,39 @@ input[type='radio'] {
 
 /* ---- 移动端：卡片栏变为覆盖式抽屉 ---- */
 @media (max-width: 768px) {
+  /* 移动端悬浮抽屉：四周留缝 + 18px 圆角卡片，不再通顶贴边。
+   * 关闭态向左推出「自身宽度 + 左外边距 + 24px 余量」，同时 visibility:hidden
+   * 且 box-shadow:none，彻底杜绝收起态阴影渗入视口左缘。 */
   #tool-rail {
     position: fixed;
-    left: 0;
-    top: 56px;
-    bottom: 0;
-    transform: translateX(-100%);
+    left: 10px;
+    top: 64px;
+    bottom: 12px;
+    width: min(var(--rail-w-expanded), calc(100vw - 44px));
+    transform: translateX(calc(-100% - 24px));
+    visibility: hidden;
+    border-radius: 18px;
+    box-shadow: none;
+    background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+    border: 1px solid var(--glass-border);
     transition:
-      transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-      width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    width: var(--rail-w-expanded);
-    box-shadow: 12px 0 40px
-      color-mix(in srgb, var(--color-surface-sunken) 82%, transparent);
-    /* 抽屉是浮在遮罩上的独立面板，恢复实色染色 + 右边线 + 模糊，
-     * 覆盖桌面端的完全透明。 */
-    background: color-mix(
-      in srgb,
-      var(--color-surface-sunken) 55%,
-      transparent
-    );
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
-    backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
-    border-right: 1px solid var(--glass-border);
+      transform 0.32s var(--ease-out-quart),
+      box-shadow 0.28s ease,
+      visibility 0s linear 0.32s;
   }
 
   #tool-rail.mobile-open {
     transform: translateX(0);
+    visibility: visible;
+    box-shadow:
+      0 24px 56px -18px rgba(12, 16, 14, 0.34),
+      0 4px 16px -6px rgba(12, 16, 14, 0.14);
+    transition:
+      transform 0.32s var(--ease-out-quart),
+      box-shadow 0.28s ease,
+      visibility 0s linear 0s;
   }
 
   #rail-backdrop {
@@ -3748,64 +3771,57 @@ body.phase2-tool-page::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  /* 与 .tuhe-ambient-bg 的 CSS 兜底渐变同配方（brand 三色光晕 + canvas 底），
-   * 但强度提高一档：工具页没有 WebGL 流体，全靠这层光晕给玻璃卡片提供
-   * 可折射的底色深度。取值已按工具页高阅读密度校准（文字对比度见验证）。
-   * 2026-09-25：光晕位置/强度对齐首页兜底渐变（18%/0% 主光、88%/88% 次光、
-   * 80%/20% brand 光），缩小工具页与首页流体的观感色差。 */
+  /* 独立工具页：低饱和纸面底光（暗 7/5/3），只提供极轻冷暖层次，不叠绿。 */
   background:
     radial-gradient(
       ellipse 70% 50% at 18% 0%,
-      color-mix(in srgb, var(--color-action) 20%, transparent),
+      color-mix(in srgb, var(--color-action) 7%, transparent),
       transparent 72%
     ),
     radial-gradient(
       ellipse 55% 45% at 88% 88%,
-      color-mix(in srgb, var(--color-focus) 13%, transparent),
+      color-mix(in srgb, var(--color-focus) 5%, transparent),
       transparent 74%
     ),
     radial-gradient(
       ellipse 52% 44% at 80% 20%,
-      color-mix(in srgb, var(--color-brand-accent) 8%, transparent),
+      color-mix(in srgb, var(--color-brand-accent) 3%, transparent),
       transparent 76%
     );
 }
 
-/* 亮色覆写：与 [data-theme='light'] .tuhe-ambient-bg 同强度（34/22/10），
- * 此前亮色工具页只有深色强度的光晕，比首页流体明显偏淡。 */
+/* 亮色覆写：与暗色一致的低干扰取向（9/6/3），避免 34%/22% 绿雾盖过纸白底。 */
 [data-theme='light'] body.phase2-tool-page::before {
   background:
     radial-gradient(
       ellipse 76% 56% at 16% 0%,
-      color-mix(in srgb, var(--color-action) 34%, transparent),
+      color-mix(in srgb, var(--color-action) 9%, transparent),
       transparent 72%
     ),
     radial-gradient(
       ellipse 62% 50% at 90% 86%,
-      color-mix(in srgb, var(--color-focus) 22%, transparent),
+      color-mix(in srgb, var(--color-focus) 6%, transparent),
       transparent 74%
     ),
     radial-gradient(
       ellipse 52% 44% at 80% 20%,
-      color-mix(in srgb, var(--color-brand-accent) 10%, transparent),
+      color-mix(in srgb, var(--color-brand-accent) 3%, transparent),
       transparent 76%
     );
 }
 
-/* --- 嵌入态：工具页透出主页流体（body.embedded-tool，由 main.ts 检测）-----
- * 2026-09-26 起为正式形态（用户确认，不再可切换）：仅在主页工作台 iframe 内
- * 生效，配合外壳透明面板（.wb-panel 无轮廓全出血），主页 WebGL 流体直接成为
- * 工具页背景；独立访问的工具页无 embedded-tool 类，一切照旧。
- * 1) body 透明：主页 WebGL 流体直接成为工具页背景；
- * 2) 关闭页内自建光晕：嵌入态背景是真实流体，光晕叠加会双重发亮；
- * 3) 页内其余 canvas 托板（结果区 / 文件列表 / 分段控件槽等）从 62% 降到 30%：
- *    让流体透上来，同时保留一层轻纱稳住对比度（试点值，按验证调整）。
- *    注意：最外层包裹（#uploader 等）由本节后文的规则 5 保持完全透明
- *    （该规则特异性更高，本规则不作用于它），流体在包裹层是 100% 透出的；
- * 4) 打印兜底：打印强制恢复实色，不透出。 */
+/* --- 嵌入态：干净中性纸面/炭灰工作台（body.embedded-tool，由 main.ts 检测）---
+ * 仅在主页工作台 iframe 内生效：工具页是用户长时间处理 PDF 的工作区，背景
+ * 回归不透明 --color-canvas（亮色 #f5f3ec 暖白纸 / 暗色 #171a18 石墨炭），
+ * 不再透出主页流体，也不叠加页内光晕。
+ * 1) body 实色纸面/炭灰：彻底隔离底层画布，文字与面板对比度恒定；
+ * 2) 关闭页内自建光晕 ::before；
+ * 3) 内部 canvas 托板恢复实色 canvas（最外层包裹仍由规则 5 透明化，透出 body
+ *    实色底，视觉等效纯色纸面）；
+ * 4) 打印兜底：保持实色。 */
 
 body.phase2-tool-page.embedded-tool {
-  background: transparent;
+  background: var(--color-canvas);
 }
 
 body.phase2-tool-page.embedded-tool::before {
@@ -3813,7 +3829,7 @@ body.phase2-tool-page.embedded-tool::before {
 }
 
 body.phase2-tool-page.embedded-tool :where(.ui-bg-canvas:not(.fixed)) {
-  background-color: color-mix(in srgb, var(--color-canvas) 30%, transparent);
+  background-color: var(--color-canvas);
 }
 
 @media print {
@@ -5054,14 +5070,10 @@ body.phase2-tool-page section a.ui-bg-surface:has(h3):focus-visible {
   outline-offset: 3px;
 }
 
-/* ---- 移动端抽屉玻璃底与减少动态 ---- */
+/* ---- 移动端抽屉纸面底与减少动态 ---- */
 @media (max-width: 768px) {
   #tool-rail.mobile-open {
-    background: color-mix(
-      in srgb,
-      var(--color-surface-sunken) 88%,
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--color-surface) 96%, transparent);
   }
 
   body:has(#tuhe-home:not(.hidden-home)) #mobile-rail-btn {
