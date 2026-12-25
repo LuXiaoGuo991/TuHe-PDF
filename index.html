@@ -190,7 +190,7 @@
 
       <!-- ===== 右侧工作区 ===== -->
       <main id="workspace">
-        <div id="tab-bar" role="tablist">
+        <div id="tab-bar" role="tablist" aria-label="打开的工具">
           <div id="tab-list" class="flex items-end gap-1"></div>
         </div>
 
@@ -232,16 +232,26 @@
                 </div>
               </header>
               <div class="tuhe-search">
-                <i class="ph ph-magnifying-glass" aria-hidden="true"></i
-                ><input
+                <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                <input
                   id="home-tool-search"
                   class="ui-input ui-focus-ring"
                   type="search"
                   autocomplete="off"
-                  data-i18n-placeholder="workbench.searchPlaceholder"
-                  placeholder="搜索工具… (Ctrl+K)"
+                  data-i18n-placeholder="workbench.homeSearchPlaceholder"
+                  placeholder="搜索 PDF 工具、格式或功能…"
                   aria-label="搜索工具"
                 />
+                <kbd class="tuhe-search-kbd" aria-hidden="true">Ctrl K</kbd>
+                <button
+                  id="home-search-clear"
+                  type="button"
+                  class="ui-button-ghost tuhe-search-clear hidden"
+                  aria-label="清空搜索"
+                  data-i18n-aria="workbench.clearSearch"
+                >
+                  <i class="ph ph-x" aria-hidden="true"></i>
+                </button>
               </div>
               <div class="tuhe-quick-grid" data-home-tool-group>
                 <button

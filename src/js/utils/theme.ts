@@ -16,12 +16,28 @@ function isTheme(value: string | null | undefined): value is Theme {
  * without triggering write-back loops between the workbench and its iframes.
  */
 export function applyTheme(theme: Theme): void {
+  const previous = document.documentElement.getAttribute('data-theme');
   document.documentElement.setAttribute('data-theme', theme);
   const toggle = document.getElementById('topbar-theme-toggle');
   const icon = toggle?.querySelector('i');
   if (icon) {
     icon.className = theme === 'light' ? 'ph ph-sun' : 'ph ph-moon';
   }
+
+  if (
+    toggle &&
+    previous &&
+    previous !== theme &&
+    !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  ) {
+    toggle.classList.remove('is-theme-switching');
+    void toggle.offsetWidth;
+    toggle.classList.add('is-theme-switching');
+  }
+
+  window.dispatchEvent(
+    new CustomEvent('tuhe:theme-change', { detail: { theme } })
+  );
 }
 
 /**

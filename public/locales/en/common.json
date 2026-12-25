@@ -100,7 +100,8 @@
       "tiffImages": "TIFF images",
       "webpImages": "WebP Images"
     },
-    "singleFileHint": "A single file"
+    "singleFileHint": "A single file",
+    "releaseToDrop": "Release to add files"
   },
   "howItWorks": {
     "title": "How It Works",
@@ -586,7 +587,8 @@
     "noSubject": "(No Subject)"
   },
   "markdownEditor": {
-    "toggleSyncScroll": "Toggle sync scroll"
+    "toggleSyncScroll": "Toggle sync scroll",
+    "togglePaperTheme": "Toggle preview light / dark"
   },
   "helpers": {
     "custom": "Custom",
@@ -633,7 +635,10 @@
     "toolRailAria": "Tool Sidebar",
     "workflowEditor": {
       "deleteNode": "Delete node"
-    }
+    },
+    "homeSearchPlaceholder": "Search PDF tools, formats, or tasks…",
+    "clearSearch": "Clear search",
+    "tabBusyHint": "Unfinished task or processing in progress"
   },
   "theme": {
     "toggle": "Toggle dark / light theme"

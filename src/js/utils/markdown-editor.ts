@@ -355,11 +355,11 @@ export class MarkdownEditor {
                 <i data-lucide="upload"></i>
                 <span data-i18n="tools:markdownToPdf.btnUpload">Upload</span>
               </button>
-              <div class="theme-toggle">
-                <i data-lucide="moon" width="16" height="16"></i>
-                <div class="theme-toggle-slider active" id="themeToggle"></div>
-                <i data-lucide="sun" width="16" height="16"></i>
-              </div>
+              <button type="button" class="theme-toggle" id="mdPaperThemeToggle" aria-pressed="true" data-i18n-aria="markdownEditor.togglePaperTheme" data-i18n-title="markdownEditor.togglePaperTheme" aria-label="切换预览深浅色" title="切换预览深浅色">
+                <i data-lucide="moon" width="16" height="16" aria-hidden="true"></i>
+                <span class="theme-toggle-slider active" id="themeToggle" aria-hidden="true"></span>
+                <i data-lucide="sun" width="16" height="16" aria-hidden="true"></i>
+              </button>
               <button class="md-editor-btn md-editor-btn-secondary" id="mdSyncScroll" data-i18n-title="markdownEditor.toggleSyncScroll" title="切换同步滚动">
                 <i data-lucide="git-compare"></i>
                 <span data-i18n="tools:markdownToPdf.btnSyncScroll">Sync Scroll</span>
@@ -487,11 +487,16 @@ export class MarkdownEditor {
     });
 
     // Theme toggle
+    const paperThemeButton = document.getElementById('mdPaperThemeToggle');
     const themeToggle = document.getElementById('themeToggle');
     const editorContainer = document.querySelector('.md-editor');
-    themeToggle?.addEventListener('click', () => {
+    paperThemeButton?.addEventListener('click', () => {
       editorContainer?.classList.toggle('light-mode');
-      themeToggle.classList.toggle('active');
+      themeToggle?.classList.toggle('active');
+      paperThemeButton.setAttribute(
+        'aria-pressed',
+        String(editorContainer?.classList.contains('light-mode') ?? false)
+      );
     });
 
     // Settings modal open

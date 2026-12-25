@@ -66,7 +66,7 @@ ENV SITE_URL=$SITE_URL
 
 ENV NODE_OPTIONS="--max-old-space-size=3072"
 
-RUN npm run setup:wasm && npm run build && npm run compress:static
+RUN npm run setup:wasm && npm run build
 
 # Production stage
 FROM ${NGINX_IMAGE}

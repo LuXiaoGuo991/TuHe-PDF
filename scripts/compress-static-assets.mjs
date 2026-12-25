@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 /**
- * 为 dist 中的大体积静态资源（wasm / whl / data / zip / json / otf / ttf）
- * 生成预压缩副本，配合 nginx 的 gzip_static 提供首包更小的下载。
+ * 在完整构建结束后为 dist 中的静态资源生成预压缩副本，配合 nginx
+ * gzip_static 提供首包更小的下载。必须在文档、i18n 和 sitemap 生成之后执行，
+ * 确保压缩内容与最终文件一致。
  *
  * 模式（环境变量 COMPRESSION_MODE 或第一个参数）：
  *   gz  — 仅 gzip，保留原文件（默认，生产用；nginx 无 brotli 模块，.br 不会被使用）
  *   g   — 仅 gzip，删除原文件（需要 nginx `gzip_static always` 或前置 CDN）
  *   b   — 仅 brotli，删除原文件（需要启用了 ngx_brotli 的服务器或前置 CDN）
- *   o   — 不压缩，删除已有 .gz/.br
+ *   o   — 不压缩，删除由原文件生成的 .gz/.br 副本
  *   all — 同时生成 .gz 与 .br，保留原文件（CDN/边缘分发场景）
  */
 import {
   createReadStream,
   createWriteStream,
+  existsSync,
   readdirSync,
   statSync,
   unlinkSync,
@@ -23,13 +25,16 @@ import { pipeline } from 'stream/promises';
 
 const DIST_DIR = './dist';
 
-// File extensions to compress
 const EXTENSIONS_TO_COMPRESS = [
+  '.js',
+  '.mjs',
+  '.json',
+  '.css',
+  '.html',
   '.wasm',
   '.whl',
   '.data',
   '.zip',
-  '.json',
   '.otf',
   '.ttf',
 ];
@@ -55,7 +60,7 @@ function getModeDescription(mode) {
     gz: 'gzip ONLY, keeps originals (default; works with nginx gzip_static on)',
     g: 'gzip ONLY (keeps .gz, deletes originals and .br)',
     b: 'brotli ONLY (keeps .br, deletes originals and .gz)',
-    o: 'original ONLY (keeps originals, deletes .gz and .br)',
+    o: 'original ONLY (keeps originals, deletes generated .gz and .br siblings)',
     all: 'ALL formats (keeps .gz, .br, and originals)',
   };
   return descriptions[mode];
@@ -110,16 +115,17 @@ async function compressGzip(inputPath, outputPath) {
 }
 
 function deleteCompressedFiles() {
-  console.log('🗑️  Deleting compressed files...\n');
+  console.log('🗑️  Deleting generated compressed files...\n');
   const allFiles = getAllFiles(DIST_DIR);
   let deletedCount = 0;
 
   for (const file of allFiles) {
-    if (file.endsWith('.br') || file.endsWith('.gz')) {
-      unlinkSync(file);
-      deletedCount++;
-      console.log(`   Deleted: ${file}`);
-    }
+    if (!file.endsWith('.br') && !file.endsWith('.gz')) continue;
+    const originalPath = file.slice(0, file.lastIndexOf('.'));
+    if (!existsSync(originalPath)) continue;
+    unlinkSync(file);
+    deletedCount++;
+    console.log(`   Deleted: ${file}`);
   }
 
   console.log(`\n✅ Deleted ${deletedCount} compressed files\n`);
@@ -133,6 +139,10 @@ function deleteOriginalFiles(filePaths, extension) {
   let deletedCount = 0;
 
   for (const file of filePaths) {
+    if (!existsSync(`${file}${extension}`)) {
+      console.warn(`   ⚠️  Keeping ${file}: ${extension} was not generated`);
+      continue;
+    }
     try {
       unlinkSync(file);
       deletedCount++;
@@ -148,17 +158,16 @@ function deleteOriginalFiles(filePaths, extension) {
 /**
  * Delete specific compressed format
  */
-function deleteCompressedFormat(extension) {
-  console.log(`🗑️  Deleting ${extension} files...\n`);
-  const allFiles = getAllFiles(DIST_DIR);
+function deleteCompressedFormat(filePaths, extension) {
+  console.log(`🗑️  Deleting generated ${extension} files...\n`);
   let deletedCount = 0;
 
-  for (const file of allFiles) {
-    if (file.endsWith(extension)) {
-      unlinkSync(file);
-      deletedCount++;
-      console.log(`   Deleted: ${file}`);
-    }
+  for (const file of filePaths) {
+    const compressedPath = `${file}${extension}`;
+    if (!existsSync(compressedPath)) continue;
+    unlinkSync(compressedPath);
+    deletedCount++;
+    console.log(`   Deleted: ${compressedPath}`);
   }
 
   console.log(`\n✅ Deleted ${deletedCount} ${extension} files\n`);
@@ -244,10 +253,10 @@ async function compressStaticAssets() {
   );
 
   if (mode === 'g') {
-    deleteCompressedFormat('.br');
+    deleteCompressedFormat(filesToCompress, '.br');
     deleteOriginalFiles(filesToCompress, '.gz');
   } else if (mode === 'b') {
-    deleteCompressedFormat('.gz');
+    deleteCompressedFormat(filesToCompress, '.gz');
     deleteOriginalFiles(filesToCompress, '.br');
   }
 }

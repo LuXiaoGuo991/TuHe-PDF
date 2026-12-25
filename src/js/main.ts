@@ -20,11 +20,13 @@ import {
 } from './utils/disabled-tools.js';
 import { initWorkbench } from './workbench.js';
 import { initTheme } from './utils/theme.js';
+import { initUiPolish } from './utils/ui-polish.js';
 // 环境背景（流体玻璃 + 流云粒子）；模块自检 canvas 容器，无容器的页面自动跳过。
 import './ambient-bg.js';
 
 const init = async () => {
   initTheme();
+  initUiPolish();
   // 嵌入检测：在主页工作台的 iframe 中打开时给 body 加 embedded-tool 标记，
   // 工具页据此透出主页 WebGL 流体（见 styles.css「嵌入态」一节）。
   // 独立访问的页面不受影响。
@@ -805,14 +807,29 @@ const init = async () => {
         dom.warningConfirmBtn.textContent = t('alert.ok');
       }
 
+      let settled = false;
       const handleConfirm = () => {
+        if (settled) return;
+        settled = true;
         cleanup();
         resolve(true);
       };
 
       const handleCancel = () => {
+        if (settled) return;
+        settled = true;
         cleanup();
         resolve(false);
+      };
+
+      const handleBackdrop = (e: MouseEvent) => {
+        if (e.target === dom.warningModal) {
+          if (confirmMode) {
+            handleCancel();
+          } else {
+            handleConfirm();
+          }
+        }
       };
 
       const cleanup = () => {
@@ -820,25 +837,12 @@ const init = async () => {
         dom.warningModal?.classList.remove('flex');
         dom.warningConfirmBtn?.removeEventListener('click', handleConfirm);
         dom.warningCancelBtn?.removeEventListener('click', handleCancel);
+        dom.warningModal?.removeEventListener('click', handleBackdrop);
       };
 
       dom.warningConfirmBtn.addEventListener('click', handleConfirm);
       dom.warningCancelBtn.addEventListener('click', handleCancel);
-
-      // Close on backdrop click
-      dom.warningModal.addEventListener(
-        'click',
-        (e) => {
-          if (e.target === dom.warningModal) {
-            if (confirmMode) {
-              handleCancel();
-            } else {
-              handleConfirm();
-            }
-          }
-        },
-        { once: true }
-      );
+      dom.warningModal.addEventListener('click', handleBackdrop);
     });
   }
 

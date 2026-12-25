@@ -103,7 +103,7 @@
 
 /* Theme Toggle */
 .theme-toggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
@@ -112,11 +112,19 @@
   border: 1px solid var(--glass-border);
   border-radius: 0.625rem;
   font-size: 0.875rem;
+  font-family: inherit;
   color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .theme-toggle-slider {
   position: relative;
+  display: block;
   width: 40px;
   height: 20px;
   background: var(--color-border);
@@ -161,7 +169,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: rgb(31, 41, 55);
+  background: var(--color-surface);
 }
 
 .md-editor-pane-header {
@@ -187,16 +195,20 @@
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
   font-size: 0.875rem;
   line-height: 1.6;
-  color: rgb(229, 231, 235);
-  background: rgb(31, 41, 55);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
   border: none;
   outline: none;
   resize: none;
   overflow-y: auto;
 }
 
+.md-editor-textarea:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+}
+
 .md-editor-textarea::placeholder {
-  color: rgb(107, 114, 128);
+  color: var(--color-text-secondary);
 }
 
 .md-editor.light-mode .md-editor-pane {
@@ -217,8 +229,8 @@
   flex: 1;
   padding: 1.5rem;
   overflow-y: auto;
-  background: rgb(31, 41, 55);
-  color: rgb(229, 231, 235);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
 }
 
 .md-editor-preview h1,
@@ -231,7 +243,7 @@
   margin-bottom: 0.5em;
   font-weight: 600;
   line-height: 1.25;
-  color: white;
+  color: var(--color-text-primary);
 }
 
 .md-editor-preview h1:first-child,
@@ -242,13 +254,13 @@
 
 .md-editor-preview h1 {
   font-size: 2em;
-  border-bottom: 1px solid rgb(55, 65, 81);
+  border-bottom: 1px solid var(--color-border);
   padding-bottom: 0.3em;
 }
 
 .md-editor-preview h2 {
   font-size: 1.5em;
-  border-bottom: 1px solid rgb(55, 65, 81);
+  border-bottom: 1px solid var(--color-border);
   padding-bottom: 0.3em;
 }
 
@@ -262,7 +274,7 @@
 }
 
 .md-editor-preview a {
-  color: rgb(96, 165, 250);
+  color: var(--color-action-hover);
   text-decoration: none;
 }
 
@@ -273,33 +285,33 @@
 .md-editor-preview code {
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
   font-size: 0.9em;
-  background: rgb(17, 24, 39);
-  color: rgb(251, 191, 36);
+  background: var(--color-surface-sunken);
+  color: var(--color-status-warning-text);
   padding: 0.2em 0.4em;
   border-radius: 3px;
 }
 
 .md-editor-preview pre {
-  background: rgb(17, 24, 39);
+  background: var(--color-surface-sunken);
   padding: 1rem;
   overflow: auto;
   border-radius: 0.5rem;
   line-height: 1.45;
   margin: 1em 0;
-  border: 1px solid rgb(55, 65, 81);
+  border: 1px solid var(--color-border);
 }
 
 .md-editor-preview pre code {
   background: none;
-  color: rgb(229, 231, 235);
+  color: var(--color-text-primary);
   padding: 0;
 }
 
 .md-editor-preview blockquote {
   margin: 1em 0;
   padding: 0 1em;
-  color: rgb(156, 163, 175);
-  border-left: 4px solid rgb(79, 70, 229);
+  color: var(--color-text-secondary);
+  border-left: 4px solid var(--color-action);
 }
 
 .md-editor-preview ul,
@@ -320,24 +332,24 @@
 
 .md-editor-preview th,
 .md-editor-preview td {
-  border: 1px solid rgb(55, 65, 81);
+  border: 1px solid var(--color-border);
   padding: 8px 12px;
   text-align: left;
 }
 
 .md-editor-preview th {
-  background: rgb(17, 24, 39);
+  background: var(--color-surface-sunken);
   font-weight: 600;
-  color: white;
+  color: var(--color-text-primary);
 }
 
 .md-editor-preview tr:nth-child(even) {
-  background: rgb(17, 24, 39);
+  background: color-mix(in srgb, var(--color-surface-sunken) 65%, transparent);
 }
 
 .md-editor-preview hr {
   border: none;
-  border-top: 1px solid rgb(55, 65, 81);
+  border-top: 1px solid var(--color-border);
   margin: 2em 0;
 }
 
@@ -363,7 +375,7 @@
 }
 
 .md-editor.light-mode .md-editor-preview a {
-  color: rgb(29, 78, 216);
+  color: var(--color-action-hover);
 }
 
 .md-editor.light-mode .md-editor-preview code {
@@ -393,6 +405,10 @@
 .md-editor.light-mode .md-editor-preview th {
   background: rgb(249, 250, 251);
   color: rgb(17, 24, 39);
+}
+
+.md-editor.light-mode .md-editor-preview tr:nth-child(even) {
+  background: rgba(17, 24, 39, 0.035);
 }
 
 .md-editor.light-mode .md-editor-preview tr:nth-child(even) {
@@ -427,7 +443,7 @@
 .md-editor-preview .footnotes {
   margin-top: 2em;
   padding-top: 1em;
-  border-top: 1px solid rgb(55, 65, 81);
+  border-top: 1px solid var(--color-border);
   font-size: 0.9em;
 }
 
@@ -436,11 +452,11 @@
 }
 
 .md-editor-preview .table-of-contents {
-  background: rgb(17, 24, 39);
+  background: var(--color-surface-sunken);
   padding: 1em 1.5em;
   border-radius: 0.5rem;
   margin: 1em 0;
-  border: 1px solid rgb(55, 65, 81);
+  border: 1px solid var(--color-border);
 }
 
 .md-editor.light-mode .md-editor-preview .table-of-contents {
@@ -454,9 +470,9 @@
   justify-content: center;
   margin: 1.5em 0;
   padding: 1em;
-  background: rgb(17, 24, 39);
+  background: var(--color-surface-sunken);
   border-radius: 0.5rem;
-  border: 1px solid rgb(55, 65, 81);
+  border: 1px solid var(--color-border);
 }
 
 .md-editor-preview .mermaid-diagram svg {
@@ -470,13 +486,13 @@
 }
 
 .md-editor-preview .mermaid-error {
-  color: rgb(248, 113, 113);
-  background: rgba(239, 68, 68, 0.1);
+  color: var(--color-status-danger-text);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
   padding: 1em;
   border-radius: 0.5rem;
   font-family: monospace;
   font-size: 0.9em;
-  border: 1px solid rgb(239, 68, 68);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 50%, transparent);
 }
 
 .md-editor.light-mode .md-editor-preview .mermaid-error {

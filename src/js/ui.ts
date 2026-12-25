@@ -68,6 +68,21 @@ export const showLoader = (text = t('common.loading'), progress?: number) => {
   // Add or update progress bar if progress is provided
   const loaderModal = dom.loaderModal;
   if (loaderModal) {
+    loaderModal.setAttribute('role', 'status');
+    loaderModal.setAttribute('aria-live', 'polite');
+    const loaderCard =
+      loaderModal.querySelector<HTMLElement>('[data-loader-card]') ??
+      (loaderModal.firstElementChild as HTMLElement | null);
+    if (
+      loaderCard &&
+      !loaderCard.querySelector('.solid-spinner, .ui-loader-spinner')
+    ) {
+      const spinner = document.createElement('div');
+      spinner.className = 'ui-loader-spinner';
+      spinner.setAttribute('aria-hidden', 'true');
+      loaderCard.insertBefore(spinner, loaderCard.firstChild);
+    }
+
     let progressBar = loaderModal.querySelector(
       '.loader-progress-bar'
     ) as HTMLElement;
@@ -96,8 +111,16 @@ export const showLoader = (text = t('common.loading'), progress?: number) => {
       }
 
       // Update progress
+      const clampedProgress = Math.min(100, Math.max(0, progress));
+      progressContainer.setAttribute('role', 'progressbar');
+      progressContainer.setAttribute('aria-valuemin', '0');
+      progressContainer.setAttribute('aria-valuemax', '100');
+      progressContainer.setAttribute(
+        'aria-valuenow',
+        String(Math.round(clampedProgress))
+      );
       if (progressBar) {
-        progressBar.style.width = `${progress}%`;
+        progressBar.style.width = `${clampedProgress}%`;
       }
       const progressText = progressContainer.querySelector(
         '.loader-progress-text'
@@ -105,8 +128,8 @@ export const showLoader = (text = t('common.loading'), progress?: number) => {
       if (progressText) {
         progressText.textContent = translate(
           'common.dynamic.afc1792050',
-          `${Math.round(progress)}%`,
-          { value0: Math.round(progress) }
+          `${Math.round(clampedProgress)}%`,
+          { value0: Math.round(clampedProgress) }
         );
       }
       progressContainer.classList.remove('hidden');

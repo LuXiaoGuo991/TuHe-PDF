@@ -105,6 +105,68 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
   };
 
   const refreshIcons = () => createIcons({ icons });
+  const prefersReducedMotion = () =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+  /* ---------- 收起态玻璃提示 ---------- */
+
+  document.getElementById('rail-glass-tooltip')?.remove();
+  const railTooltip = document.createElement('div');
+  railTooltip.id = 'rail-glass-tooltip';
+  railTooltip.className = 'rail-tooltip';
+  railTooltip.setAttribute('role', 'tooltip');
+  railTooltip.hidden = true;
+  const tooltipName = document.createElement('span');
+  tooltipName.className = 'rail-tooltip-name';
+  const tooltipSubtitle = document.createElement('span');
+  tooltipSubtitle.className = 'rail-tooltip-subtitle';
+  railTooltip.append(tooltipName, tooltipSubtitle);
+  document.body.appendChild(railTooltip);
+  let tooltipTarget: HTMLElement | null = null;
+
+  const hideRailTooltip = () => {
+    tooltipTarget?.removeAttribute('aria-describedby');
+    tooltipTarget = null;
+    railTooltip.classList.remove('is-visible');
+    railTooltip.hidden = true;
+  };
+
+  const showRailTooltip = (card: HTMLElement) => {
+    if (
+      rail.classList.contains('rail-expanded') ||
+      isMobileRailMode() ||
+      !card.dataset.toolId
+    ) {
+      hideRailTooltip();
+      return;
+    }
+    const tool = toolIndex.get(card.dataset.toolId);
+    const name =
+      card.querySelector('.rail-card-name')?.textContent?.trim() || '';
+    const subtitle = tool
+      ? translateToolSubtitle(tool)
+      : card.querySelector('.rail-card-subtitle')?.textContent || '';
+    tooltipName.textContent = name;
+    tooltipSubtitle.textContent = subtitle || '';
+    tooltipSubtitle.hidden = !subtitle;
+    tooltipTarget?.removeAttribute('aria-describedby');
+    tooltipTarget = card;
+    card.setAttribute('aria-describedby', railTooltip.id);
+    railTooltip.hidden = false;
+    railTooltip.classList.add('is-visible');
+
+    const rect = card.getBoundingClientRect();
+    const tipW = railTooltip.offsetWidth || 210;
+    const tipH = railTooltip.offsetHeight || 56;
+    const viewportW = window.innerWidth || 1024;
+    const viewportH = window.innerHeight || 768;
+    const left = Math.max(8, Math.min(rect.right + 10, viewportW - tipW - 8));
+    const top = Math.max(
+      8,
+      Math.min(rect.top + rect.height / 2 - tipH / 2, viewportH - tipH - 8)
+    );
+    railTooltip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+  };
 
   /* ---------- 卡片栏渲染 ---------- */
 
@@ -116,7 +178,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
     const name = translateToolName(tool);
     const subtitle = translateToolSubtitle(tool);
-    card.title = subtitle ? `${name} — ${subtitle}` : name;
+    card.setAttribute('aria-label', subtitle ? `${name} — ${subtitle}` : name);
 
     const iconWrap = document.createElement('span');
     iconWrap.className = 'rail-card-icon';
@@ -144,9 +206,41 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     }
 
     card.append(iconWrap, text);
-    card.addEventListener('click', () => openTab(tool.id));
+    card.addEventListener('click', () => {
+      hideRailTooltip();
+      openTab(tool.id);
+    });
     return card;
   };
+
+  railCategories.addEventListener('pointerover', (event) => {
+    if ((event as PointerEvent).pointerType === 'touch') return;
+    const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '.rail-card'
+    );
+    if (
+      card &&
+      !card.contains((event as PointerEvent).relatedTarget as Node | null)
+    ) {
+      showRailTooltip(card);
+    }
+  });
+  railCategories.addEventListener('pointerout', (event) => {
+    const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '.rail-card'
+    );
+    const next = (event as PointerEvent).relatedTarget as Node | null;
+    if (card && (!next || !card.contains(next))) hideRailTooltip();
+  });
+  railCategories.addEventListener('focusin', (event) => {
+    const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '.rail-card'
+    );
+    if (card) showRailTooltip(card);
+  });
+  railCategories.addEventListener('focusout', () => hideRailTooltip());
+  railScroll?.addEventListener('scroll', hideRailTooltip, { passive: true });
+  window.addEventListener('resize', hideRailTooltip);
 
   const renderRail = () => {
     railCategories.textContent = '';
@@ -164,6 +258,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       const header = document.createElement('button');
       header.type = 'button';
       header.className = 'rail-category-header';
+      header.setAttribute('aria-expanded', 'true');
 
       const title = document.createElement('span');
       title.className = 'rail-category-title';
@@ -178,19 +273,34 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
       const toolsWrap = document.createElement('div');
       toolsWrap.className = 'rail-category-tools';
+      toolsWrap.style.maxHeight = 'none';
       tools.forEach((tool) => toolsWrap.appendChild(createToolCard(tool)));
 
+      let collapseTimer: number | undefined;
       header.addEventListener('click', () => {
-        const collapsed = group.classList.toggle('collapsed');
-        toolsWrap.style.maxHeight = collapsed
-          ? '0px'
-          : `${toolsWrap.scrollHeight}px`;
-        if (!collapsed) {
-          window.setTimeout(() => {
+        if (!isMobileRailMode() && !rail.classList.contains('rail-expanded')) {
+          setRailExpanded(true);
+          return;
+        }
+        window.clearTimeout(collapseTimer);
+        const collapsed = !group.classList.contains('collapsed');
+        group.classList.toggle('collapsed', collapsed);
+        header.setAttribute('aria-expanded', String(!collapsed));
+        if (prefersReducedMotion()) {
+          toolsWrap.style.maxHeight = collapsed ? '0px' : 'none';
+          return;
+        }
+        if (collapsed) {
+          toolsWrap.style.maxHeight = `${toolsWrap.scrollHeight}px`;
+          void toolsWrap.offsetHeight;
+          toolsWrap.style.maxHeight = '0px';
+        } else {
+          toolsWrap.style.maxHeight = `${toolsWrap.scrollHeight}px`;
+          collapseTimer = window.setTimeout(() => {
             if (!group.classList.contains('collapsed')) {
               toolsWrap.style.maxHeight = 'none';
             }
-          }, 320);
+          }, 280);
         }
       });
 
@@ -212,14 +322,16 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       .forEach((group) => {
         let groupVisible = false;
         group.querySelectorAll<HTMLElement>('.rail-card').forEach((card) => {
-          const name = (
-            card.querySelector('.rail-card-name')?.textContent || ''
-          ).toLowerCase();
-          const subtitle = (
-            card.querySelector('.rail-card-subtitle')?.textContent || ''
-          ).toLowerCase();
-          const match =
-            !query || name.includes(query) || subtitle.includes(query);
+          const toolId = card.dataset.toolId || '';
+          const tool = toolIndex.get(toolId);
+          const haystack = [
+            card.querySelector('.rail-card-name')?.textContent || '',
+            card.querySelector('.rail-card-subtitle')?.textContent || '',
+            tool?.id || '',
+          ]
+            .join(' ')
+            .toLowerCase();
+          const match = !query || haystack.includes(query);
           card.style.display = match ? '' : 'none';
           if (match) groupVisible = true;
         });
@@ -238,23 +350,43 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     } else if (emptyEl) {
       emptyEl.remove();
     }
+
+    const clearBtn = rail.querySelector<HTMLElement>('.rail-search-clear');
+    clearBtn?.classList.toggle('hidden', !searchInput?.value);
   };
 
+  if (searchInput?.parentElement && !rail.querySelector('.rail-search-clear')) {
+    const railSearchClear = document.createElement('button');
+    railSearchClear.type = 'button';
+    railSearchClear.className = 'rail-search-clear hidden';
+    railSearchClear.setAttribute('aria-label', deps.t('workbench.clearSearch'));
+    railSearchClear.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
+    searchInput.insertAdjacentElement('afterend', railSearchClear);
+    railSearchClear.addEventListener('click', () => {
+      if (!searchInput) return;
+      searchInput.value = '';
+      filterRail('');
+      searchInput.focus();
+    });
+  }
+
   searchInput?.addEventListener('input', (e: Event) => {
-    if ((e as any).isComposing) return;
+    if ((e as InputEvent).isComposing) return;
     filterRail(searchInput.value);
   });
   searchInput?.addEventListener('compositionend', () => {
     filterRail(searchInput.value);
   });
-
-  window.addEventListener('keydown', (e) => {
-    const key = e.key.toLowerCase();
-    const isMac = navigator.userAgent.toUpperCase().includes('MAC');
-    if ((e.ctrlKey && key === 'k') || (isMac && e.metaKey && key === 'k')) {
-      e.preventDefault();
-      if (!rail.classList.contains('rail-expanded')) setRailExpanded(true);
-      searchInput?.focus();
+  searchInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (searchInput.value) {
+        searchInput.value = '';
+        filterRail('');
+      } else {
+        searchInput.blur();
+      }
     }
   });
 
@@ -262,6 +394,8 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
   const setRailExpanded = (expanded: boolean) => {
     rail.classList.toggle('rail-expanded', expanded);
+    railToggle.setAttribute('aria-expanded', String(expanded));
+    if (expanded) hideRailTooltip();
     try {
       localStorage.setItem(RAIL_EXPANDED_KEY, JSON.stringify(expanded));
     } catch {
@@ -282,6 +416,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
   /* ---------- 移动端抽屉 ---------- */
 
   let railExpandedBeforeMobileOpen = false;
+  let mobileRailOpener: HTMLElement | null = null;
 
   /** 当前是否处于移动端抽屉模式（与 CSS 的 `@media (max-width: 768px)` 同断点） */
   const isMobileRailMode = () =>
@@ -297,28 +432,49 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
    * 初始值 false），把用户的展开态静默清掉，且不写 localStorage 导致刷新后也丢。
    * 放在这里，将来任何新增调用点都不会再踩这个坑。
    */
-  const closeMobileRail = () => {
+  const closeMobileRail = (restoreFocus = false) => {
     if (!isMobileRailMode()) return;
     rail.classList.remove('mobile-open');
     // 还原打开抽屉前的展开/收起偏好
     rail.classList.toggle('rail-expanded', railExpandedBeforeMobileOpen);
+    railToggle.setAttribute(
+      'aria-expanded',
+      String(railExpandedBeforeMobileOpen)
+    );
     backdrop?.classList.remove('show');
+    mobileRailBtn?.setAttribute('aria-expanded', 'false');
+    topbarRailBtn?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) mobileRailOpener?.focus();
   };
 
-  const openMobileRail = () => {
+  const openMobileRail = (opener?: HTMLElement | null) => {
     railExpandedBeforeMobileOpen = rail.classList.contains('rail-expanded');
+    mobileRailOpener = opener || null;
     // 移动端抽屉宽度恒为展开态，必须带 rail-expanded 才显示完整卡片（图标+名称）
     rail.classList.add('mobile-open', 'rail-expanded');
+    railToggle.setAttribute('aria-expanded', 'true');
+    mobileRailBtn?.setAttribute('aria-expanded', 'true');
+    topbarRailBtn?.setAttribute('aria-expanded', 'true');
     backdrop?.classList.add('show');
   };
-  mobileRailBtn?.addEventListener('click', openMobileRail);
-  topbarRailBtn?.addEventListener('click', openMobileRail);
-  backdrop?.addEventListener('click', closeMobileRail);
+  mobileRailBtn?.setAttribute('aria-controls', 'tool-rail');
+  topbarRailBtn?.setAttribute('aria-controls', 'tool-rail');
+  railToggle.setAttribute('aria-controls', 'rail-categories');
+  mobileRailBtn?.addEventListener('click', () => openMobileRail(mobileRailBtn));
+  topbarRailBtn?.addEventListener('click', () => openMobileRail(topbarRailBtn));
+  backdrop?.addEventListener('click', () => closeMobileRail(false));
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && rail.classList.contains('mobile-open')) {
+      event.preventDefault();
+      closeMobileRail(true);
+    }
+  });
 
   // 展开/收起按钮：桌面端收放卡片栏；手机端抽屉是覆盖式界面，折叠成图标无意义，点击视为关闭抽屉
   railToggle.addEventListener('click', () => {
     if (isMobileRailMode()) {
-      closeMobileRail();
+      closeMobileRail(true);
       return;
     }
     setRailExpanded(!rail.classList.contains('rail-expanded'));
@@ -332,6 +488,8 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     setHomeVisible(true);
     tabs.forEach((entry) => {
       entry.tabEl.classList.remove('wb-tab-active');
+      entry.tabEl.setAttribute('aria-selected', 'false');
+      entry.tabEl.tabIndex = -1;
       entry.panelEl.classList.remove('wb-panel-active');
     });
     document.title =
@@ -403,8 +561,66 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     );
   };
 
+  const updateTabOverflow = () => {
+    const overflow = tabList.scrollWidth > tabList.clientWidth + 2;
+    tabBar.classList.toggle('has-overflow', overflow);
+    tabBar.classList.toggle(
+      'has-overflow-start',
+      overflow && tabList.scrollLeft > 2
+    );
+    tabBar.classList.toggle(
+      'has-overflow-end',
+      overflow &&
+        tabList.scrollLeft + tabList.clientWidth < tabList.scrollWidth - 2
+    );
+  };
+
+  const ensureTabVisible = (tabEl: HTMLElement) => {
+    const listRect = tabList.getBoundingClientRect();
+    const tabRect = tabEl.getBoundingClientRect();
+    if (!listRect.width || !tabRect.width) return;
+    if (
+      tabRect.left >= listRect.left + 6 &&
+      tabRect.right <= listRect.right - 6
+    ) {
+      return;
+    }
+    const delta =
+      tabRect.left < listRect.left
+        ? tabRect.left - listRect.left - 8
+        : tabRect.right - listRect.right + 8;
+    tabList.scrollTo({
+      left: tabList.scrollLeft + delta,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  };
+
+  tabList.addEventListener('scroll', updateTabOverflow, { passive: true });
+  window.addEventListener('resize', updateTabOverflow);
+
+  const syncTabBusyStates = () => {
+    tabs.forEach((tab) => {
+      const busy = isTabBusy(tab);
+      tab.tabEl.classList.toggle('wb-tab-busy', busy);
+      tab.tabEl.setAttribute('aria-busy', String(busy));
+    });
+  };
+
+  let busyTimer: number | undefined;
+  const syncBusyTimer = () => {
+    if (tabs.size > 0 && busyTimer === undefined) {
+      busyTimer = window.setInterval(syncTabBusyStates, 1200);
+    } else if (tabs.size === 0 && busyTimer !== undefined) {
+      window.clearInterval(busyTimer);
+      busyTimer = undefined;
+    }
+  };
+
   const updateChrome = () => {
     tabBar.classList.toggle('has-tabs', tabs.size > 0);
+    syncBusyTimer();
+    syncTabBusyStates();
+    updateTabOverflow();
     if (tabs.size === 0) {
       activeTabId = null;
       setHomeVisible(true);
@@ -421,10 +637,13 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     railCategories
       .querySelectorAll<HTMLElement>('.rail-card')
       .forEach((card) => {
-        card.classList.toggle(
-          'rail-card-active',
-          toolId !== null && card.dataset.toolId === toolId
-        );
+        const active = toolId !== null && card.dataset.toolId === toolId;
+        card.classList.toggle('rail-card-active', active);
+        if (active) {
+          card.setAttribute('aria-current', 'page');
+        } else {
+          card.removeAttribute('aria-current');
+        }
       });
   };
 
@@ -435,10 +654,14 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     setHomeVisible(false);
 
     tabs.forEach((entry, entryId) => {
-      entry.tabEl.classList.toggle('wb-tab-active', entryId === id);
-      entry.panelEl.classList.toggle('wb-panel-active', entryId === id);
+      const active = entryId === id;
+      entry.tabEl.classList.toggle('wb-tab-active', active);
+      entry.tabEl.setAttribute('aria-selected', String(active));
+      entry.tabEl.tabIndex = active ? 0 : -1;
+      entry.panelEl.classList.toggle('wb-panel-active', active);
     });
 
+    ensureTabVisible(tab.tabEl);
     document.title = `${tab.title} · TuHe PDF`;
     highlightActiveCard(id);
     // 已加载面板：内容即时可见，背景可保持暂停；
@@ -498,6 +721,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
       const newCancel = cancelBtn.cloneNode(true) as HTMLElement;
       const newConfirm = confirmBtn.cloneNode(true) as HTMLElement;
+      newCancel.style.display = '';
       cancelBtn.replaceWith(newCancel);
       confirmBtn.replaceWith(newConfirm);
 
@@ -517,10 +741,12 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     const tab = tabs.get(id);
     if (!tab) return;
 
+    const tabIds = Array.from(tabs.keys());
+    const closingIndex = tabIds.indexOf(id);
     const wasActive = activeTabId === id;
     const returnsToHome = wasActive && tabs.size === 1;
 
-    // 标签芯片：淡出 + 下沉的退出动画
+    // 标签芯片：淡出 + 收束的退出动画
     tab.tabEl.classList.add('closing');
 
     if (wasActive) {
@@ -543,6 +769,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     const removeClosingTab = () => {
       tab.tabEl.remove();
       tab.panelEl.remove();
+      updateTabOverflow();
     };
 
     // 关闭最后一个标签：回到首页。首页淡入与旧面板淡出交叉进行，
@@ -557,7 +784,8 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
           : BASE_TITLE_FALLBACK;
       highlightActiveCard(null);
       dispatchSettled(false);
-      window.setTimeout(removeClosingTab, 200);
+      syncBusyTimer();
+      window.setTimeout(removeClosingTab, 180);
       return;
     }
 
@@ -566,11 +794,16 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     if (wasActive) {
       const remaining = Array.from(tabs.keys());
       if (remaining.length > 0) {
-        activateTab(remaining[remaining.length - 1]);
+        const nextIndex = Math.min(
+          Math.max(closingIndex, 0),
+          remaining.length - 1
+        );
+        activateTab(remaining[nextIndex]);
       }
     }
 
-    window.setTimeout(removeClosingTab, 200);
+    syncBusyTimer();
+    window.setTimeout(removeClosingTab, 180);
     updateChrome();
   };
 
@@ -614,11 +847,21 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     const { id, title, href, icon } = page;
 
     // 标签
+    const tabDomId = `wb-tab-${id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+    const panelDomId = `wb-panel-${id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
     const tabEl = document.createElement('div');
     tabEl.className = 'wb-tab';
+    tabEl.id = tabDomId;
     if (replaceTabId) tabEl.classList.add('wb-tab-replace');
     tabEl.setAttribute('role', 'tab');
+    tabEl.setAttribute('aria-selected', 'false');
+    tabEl.setAttribute('aria-controls', panelDomId);
+    tabEl.tabIndex = -1;
     tabEl.title = title;
+
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'wb-tab-icon-wrap';
+    iconWrap.setAttribute('aria-hidden', 'true');
 
     const tabIcon = document.createElement('i');
     tabIcon.className = icon.startsWith('ph-')
@@ -627,6 +870,15 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     if (!icon.startsWith('ph-')) {
       tabIcon.setAttribute('data-lucide', icon);
     }
+
+    const statusDot = document.createElement('span');
+    statusDot.className = 'wb-tab-status';
+    const busyHint =
+      deps.t('workbench.tabBusyHint') !== 'workbench.tabBusyHint'
+        ? deps.t('workbench.tabBusyHint')
+        : 'Task in progress or unsaved work';
+    statusDot.title = busyHint;
+    iconWrap.append(tabIcon, statusDot);
 
     const tabTitle = document.createElement('span');
     tabTitle.className = 'wb-tab-title';
@@ -648,8 +900,41 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       void closeTab(id);
     });
 
-    tabEl.append(tabIcon, tabTitle, closeBtn);
+    tabEl.append(iconWrap, tabTitle, closeBtn);
     tabEl.addEventListener('click', () => activateTab(id));
+    tabEl.addEventListener('auxclick', (event) => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      void closeTab(id);
+    });
+    tabEl.addEventListener('keydown', (event) => {
+      if (event.target !== tabEl) return;
+      const tabIds = Array.from(tabs.keys());
+      const index = tabIds.indexOf(id);
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        const nextId = tabIds[(index + step + tabIds.length) % tabIds.length];
+        if (nextId) {
+          activateTab(nextId);
+          tabs.get(nextId)?.tabEl.focus();
+        }
+      } else if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        const targetId =
+          event.key === 'Home' ? tabIds[0] : tabIds[tabIds.length - 1];
+        if (targetId) {
+          activateTab(targetId);
+          tabs.get(targetId)?.tabEl.focus();
+        }
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        activateTab(id);
+      } else if (event.key === 'Delete') {
+        event.preventDefault();
+        void closeTab(id);
+      }
+    });
     tabList.appendChild(tabEl);
 
     // 面板（iframe + 角落加载小签）。
@@ -658,6 +943,9 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     // 物理性消除这次闪底；加载期间工作区透出持续流动的流体背景。
     const panelEl = document.createElement('div');
     panelEl.className = 'wb-panel';
+    panelEl.id = panelDomId;
+    panelEl.setAttribute('role', 'tabpanel');
+    panelEl.setAttribute('aria-labelledby', tabDomId);
 
     const loading = document.createElement('div');
     loading.className = 'wb-panel-loading';
@@ -694,6 +982,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
         loading.remove();
       }
       wireIframeNavigation(iframe);
+      syncTabBusyStates();
       // 最小过渡时长：加载极快时也等首页退场完成后再入场，避免画面闪烁；
       // reduced-motion 下动画近乎瞬时，无需等待。
       const reduceMotion = window.matchMedia(
@@ -840,25 +1129,173 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
   const homeSearch = document.getElementById(
     'home-tool-search'
   ) as HTMLInputElement | null;
+  const homeSearchWrap = homeSearch?.closest<HTMLElement>('.tuhe-search');
+  const homeSearchKbd =
+    homeSearchWrap?.querySelector<HTMLElement>('.tuhe-search-kbd');
+  const homeSearchClear = document.getElementById('home-search-clear');
+  const homeQuickGrid = home.querySelector<HTMLElement>('.tuhe-quick-grid');
   const homeEmpty = document.getElementById('home-search-empty');
+  const isMacPlatform = navigator.userAgent.toUpperCase().includes('MAC');
+
+  if (homeSearchKbd) {
+    homeSearchKbd.textContent = isMacPlatform ? '⌘ K' : 'Ctrl K';
+  }
+
   const filterHomeTools = (value: string) => {
     const query = value.trim().toLocaleLowerCase();
     let visibleCount = 0;
     home.querySelectorAll<HTMLElement>('[data-home-tool]').forEach((tool) => {
-      const matches =
-        !query || (tool.textContent || '').toLocaleLowerCase().includes(query);
+      const toolId = tool.dataset.openTool || '';
+      const haystack = [tool.textContent || '', toolId]
+        .join(' ')
+        .toLocaleLowerCase();
+      const matches = !query || haystack.includes(query);
+      const wasHidden = tool.hidden;
       tool.hidden = !matches;
-      if (matches) visibleCount += 1;
+      if (matches) {
+        visibleCount += 1;
+        if (wasHidden && !prefersReducedMotion()) {
+          tool.classList.remove('is-filter-entering');
+          requestAnimationFrame(() => {
+            tool.classList.add('is-filter-entering');
+          });
+        }
+      }
     });
     homeEmpty?.classList.toggle('visible', visibleCount === 0);
+    homeSearchClear?.classList.toggle('hidden', !value);
+    homeSearchWrap?.classList.toggle('has-value', Boolean(value));
   };
+
   homeSearch?.addEventListener('input', () =>
     filterHomeTools(homeSearch.value)
   );
   homeSearch?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    home.querySelector<HTMLElement>('[data-home-tool]:not([hidden])')?.click();
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      home
+        .querySelector<HTMLElement>('[data-home-tool]:not([hidden])')
+        ?.click();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (homeSearch.value) {
+        homeSearch.value = '';
+        filterHomeTools('');
+      } else {
+        homeSearch.blur();
+      }
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      home
+        .querySelector<HTMLElement>('[data-home-tool]:not([hidden])')
+        ?.focus();
+    }
   });
+
+  homeSearchClear?.addEventListener('click', () => {
+    if (!homeSearch) return;
+    homeSearch.value = '';
+    filterHomeTools('');
+    homeSearch.focus();
+  });
+
+  homeQuickGrid?.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '.tuhe-quick-card'
+    );
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty(
+      '--spot-x',
+      `${Math.round(event.clientX - rect.left)}px`
+    );
+    card.style.setProperty(
+      '--spot-y',
+      `${Math.round(event.clientY - rect.top)}px`
+    );
+  });
+
+  homeQuickGrid?.addEventListener('keydown', (event) => {
+    const keys = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'];
+    if (!keys.includes(event.key)) return;
+    const cards = Array.from(
+      homeQuickGrid.querySelectorAll<HTMLElement>(
+        '[data-home-tool]:not([hidden])'
+      )
+    );
+    const current = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '[data-home-tool]'
+    );
+    const index = cards.indexOf(current as HTMLElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const columns = Math.max(
+      1,
+      getComputedStyle(homeQuickGrid)
+        .gridTemplateColumns.split(' ')
+        .filter(Boolean).length || 4
+    );
+    const step =
+      event.key === 'ArrowRight'
+        ? 1
+        : event.key === 'ArrowLeft'
+          ? -1
+          : event.key === 'ArrowDown'
+            ? columns
+            : -columns;
+    cards[Math.max(0, Math.min(cards.length - 1, index + step))]?.focus();
+  });
+
+  window.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    const modifier = isMacPlatform ? event.metaKey : event.ctrlKey;
+    const homeVisible = !home.classList.contains('hidden-home');
+    if (modifier && key === 'k') {
+      event.preventDefault();
+      if (homeVisible && homeSearch) {
+        homeSearch.focus();
+        homeSearch.select();
+      } else if (searchInput) {
+        if (!rail.classList.contains('rail-expanded')) setRailExpanded(true);
+        searchInput.focus();
+        searchInput.select();
+      }
+    } else if (
+      event.key === '/' &&
+      homeVisible &&
+      homeSearch &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      event.preventDefault();
+      homeSearch.focus();
+    }
+  });
+
+  const complianceBar = document.getElementById('workbench-compliance');
+  if (complianceBar && typeof ResizeObserver !== 'undefined') {
+    const syncFooterHeight = () => {
+      document.documentElement.style.setProperty(
+        '--workbench-footer-h',
+        `${complianceBar.offsetHeight}px`
+      );
+    };
+    new ResizeObserver(syncFooterHeight).observe(complianceBar);
+    syncFooterHeight();
+  }
 
   /* ---------- 初始化 ---------- */
 
