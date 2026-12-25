@@ -14,6 +14,18 @@ import {
   searchToolIndex,
   type ToolSearchEntry,
 } from './workbench-tool-search.js';
+import {
+  addRecentToolId,
+  FAVORITE_TOOLS_KEY,
+  loadToolIds,
+  MAX_RECENT_TOOLS,
+  mergeHomeShortcutIds,
+  RECENT_TOOLS_KEY,
+  sanitizeToolIds,
+  saveToolIds,
+  toggleFavoriteToolId,
+  type ToolStorageLike,
+} from './workbench-history.js';
 
 interface WorkbenchTool {
   id: string;
@@ -100,6 +112,34 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     });
   });
 
+  const getToolStorage = (): ToolStorageLike | null => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  };
+  const toolIdFilterOptions = (limit?: number) => ({
+    isKnownTool: (id: string) => toolIndex.has(id),
+    isToolDisabled: deps.isToolDisabled,
+    limit,
+  });
+  let favoriteIds = sanitizeToolIds(
+    loadToolIds(getToolStorage(), FAVORITE_TOOLS_KEY),
+    toolIdFilterOptions()
+  );
+  let recentIds = sanitizeToolIds(
+    loadToolIds(getToolStorage(), RECENT_TOOLS_KEY),
+    toolIdFilterOptions(MAX_RECENT_TOOLS)
+  );
+  const railPinned = document.createElement('div');
+  railPinned.id = 'rail-pinned';
+  railPinned.className = 'rail-pinned';
+  railPinned.hidden = true;
+  railCategories.parentElement?.insertBefore(railPinned, railCategories);
+  let pinnedHasItems = false;
+  let renderPreferenceViews: () => void = () => {};
+
   const translateToolName = (tool: WorkbenchTool): string => {
     const key = toolTranslationKeys[tool.name];
     return key ? t(`${key}.name`) : tool.name;
@@ -176,15 +216,87 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
 
   /* ---------- 卡片栏渲染 ---------- */
 
-  const createToolCard = (tool: WorkbenchTool): HTMLButtonElement => {
-    const card = document.createElement('button');
-    card.type = 'button';
+  const setStarIcon = (button: HTMLButtonElement, active: boolean) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('fill', active ? 'currentColor' : 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute(
+      'd',
+      'M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.65l-5.1 2.65.97-5.68-4.12-4.02 5.7-.83z'
+    );
+    svg.appendChild(path);
+    button.replaceChildren(svg);
+  };
+
+  const syncFavoriteButton = (button: HTMLButtonElement, toolId: string) => {
+    const tool = toolIndex.get(toolId);
+    if (!tool) return;
+    const active = favoriteIds.includes(toolId);
+    const name = translateToolName(tool);
+    const label = deps.t(
+      active ? 'workbench.unfavoriteTool' : 'workbench.favoriteTool',
+      { name }
+    );
+    button.classList.toggle('is-favorite', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    setStarIcon(button, active);
+  };
+
+  const syncAllFavoriteButtons = () => {
+    document
+      .querySelectorAll<HTMLButtonElement>('button[data-favorite-tool]')
+      .forEach((button) => {
+        const toolId = button.dataset.favoriteTool;
+        if (toolId) syncFavoriteButton(button, toolId);
+      });
+  };
+
+  const toggleFavorite = (toolId: string) => {
+    const next = toggleFavoriteToolId(favoriteIds, toolId);
+    favoriteIds = sanitizeToolIds(next.ids, toolIdFilterOptions());
+    saveToolIds(getToolStorage(), FAVORITE_TOOLS_KEY, favoriteIds);
+    hideRailTooltip();
+    renderPreferenceViews();
+  };
+
+  const createFavoriteButton = (toolId: string, extraClass: string) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `${extraClass} rail-favorite-control`;
+    button.dataset.favoriteTool = toolId;
+    syncFavoriteButton(button, toolId);
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleFavorite(toolId);
+    });
+    return button;
+  };
+
+  const createToolCard = (tool: WorkbenchTool): HTMLDivElement => {
+    const card = document.createElement('div');
     card.className = 'rail-card';
     card.dataset.toolId = tool.id;
 
+    const openButton = document.createElement('button');
+    openButton.type = 'button';
+    openButton.className = 'rail-card-main';
     const name = translateToolName(tool);
     const subtitle = translateToolSubtitle(tool);
-    card.setAttribute('aria-label', subtitle ? `${name} — ${subtitle}` : name);
+    openButton.setAttribute(
+      'aria-label',
+      subtitle ? `${name} — ${subtitle}` : name
+    );
 
     const iconWrap = document.createElement('span');
     iconWrap.className = 'rail-card-icon';
@@ -211,16 +323,23 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       text.appendChild(subtitleEl);
     }
 
-    card.append(iconWrap, text);
-    card.addEventListener('click', () => {
+    openButton.append(iconWrap, text);
+    card.append(openButton, createFavoriteButton(tool.id, 'rail-fav-btn'));
+    card.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement | null)?.closest('.rail-fav-btn'))
+        return;
       hideRailTooltip();
       openTab(tool.id);
     });
     return card;
   };
 
-  railCategories.addEventListener('pointerover', (event) => {
+  rail.addEventListener('pointerover', (event) => {
     if ((event as PointerEvent).pointerType === 'touch') return;
+    if ((event.target as HTMLElement | null)?.closest('.rail-fav-btn')) {
+      hideRailTooltip();
+      return;
+    }
     const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       '.rail-card'
     );
@@ -231,20 +350,24 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       showRailTooltip(card);
     }
   });
-  railCategories.addEventListener('pointerout', (event) => {
+  rail.addEventListener('pointerout', (event) => {
     const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       '.rail-card'
     );
     const next = (event as PointerEvent).relatedTarget as Node | null;
     if (card && (!next || !card.contains(next))) hideRailTooltip();
   });
-  railCategories.addEventListener('focusin', (event) => {
+  rail.addEventListener('focusin', (event) => {
+    if ((event.target as HTMLElement | null)?.closest('.rail-fav-btn')) {
+      hideRailTooltip();
+      return;
+    }
     const card = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       '.rail-card'
     );
     if (card) showRailTooltip(card);
   });
-  railCategories.addEventListener('focusout', () => hideRailTooltip());
+  rail.addEventListener('focusout', () => hideRailTooltip());
   railScroll?.addEventListener('scroll', hideRailTooltip, { passive: true });
   window.addEventListener('resize', hideRailTooltip);
 
@@ -357,6 +480,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       emptyEl.remove();
     }
 
+    railPinned.hidden = !pinnedHasItems || Boolean(query);
     const clearBtn = rail.querySelector<HTMLElement>('.rail-search-clear');
     clearBtn?.classList.toggle('hidden', !searchInput?.value);
   };
@@ -641,17 +765,18 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
   };
 
   const highlightActiveCard = (toolId: string | null) => {
-    railCategories
-      .querySelectorAll<HTMLElement>('.rail-card')
-      .forEach((card) => {
-        const active = toolId !== null && card.dataset.toolId === toolId;
-        card.classList.toggle('rail-card-active', active);
-        if (active) {
-          card.setAttribute('aria-current', 'page');
-        } else {
-          card.removeAttribute('aria-current');
-        }
-      });
+    rail.querySelectorAll<HTMLElement>('.rail-card').forEach((card) => {
+      const active = toolId !== null && card.dataset.toolId === toolId;
+      card.classList.toggle('rail-card-active', active);
+      const mainButton = card.querySelector<HTMLElement>('.rail-card-main');
+      if (active) {
+        card.setAttribute('aria-current', 'page');
+        mainButton?.setAttribute('aria-current', 'page');
+      } else {
+        card.removeAttribute('aria-current');
+        mainButton?.removeAttribute('aria-current');
+      }
+    });
   };
 
   const activateTab = (id: string) => {
@@ -1071,6 +1196,15 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
   const openTab = (toolId: string) => {
     const tool = toolIndex.get(toolId);
     if (!tool) return;
+    if (!deps.isToolDisabled(tool.id)) {
+      recentIds = addRecentToolId(recentIds, tool.id, MAX_RECENT_TOOLS);
+      recentIds = sanitizeToolIds(
+        recentIds,
+        toolIdFilterOptions(MAX_RECENT_TOOLS)
+      );
+      saveToolIds(getToolStorage(), RECENT_TOOLS_KEY, recentIds);
+      renderPreferenceViews();
+    }
     /**
      * 标签页复用：当前活动标签页没有任务（未上传文件、未在处理）时，
      * 原位替换它，避免空闲标签页不断累积；
@@ -1133,6 +1267,117 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     });
   });
 
+  home
+    .querySelectorAll<HTMLElement>('.tuhe-quick-card[data-open-tool]')
+    .forEach((card) => {
+      const toolId = card.dataset.openTool;
+      if (!toolId || !toolIndex.has(toolId)) return;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tuhe-quick-item';
+      card.parentNode?.insertBefore(wrapper, card);
+      wrapper.appendChild(card);
+      wrapper.appendChild(createFavoriteButton(toolId, 'tuhe-quick-fav'));
+    });
+
+  const homeQuickGrid = home.querySelector<HTMLElement>('.tuhe-quick-grid');
+  const homeShortcuts = document.createElement('div');
+  homeShortcuts.className = 'tuhe-home-shortcuts';
+  homeShortcuts.hidden = true;
+  homeQuickGrid?.after(homeShortcuts);
+
+  const renderPinnedGroups = () => {
+    railPinned.textContent = '';
+    const pickTools = (ids: string[]) =>
+      ids
+        .map((id) => toolIndex.get(id))
+        .filter(
+          (tool): tool is WorkbenchTool =>
+            Boolean(tool) && !deps.isToolDisabled(tool!.id)
+        );
+    const groups = [
+      {
+        key: 'favorites',
+        label: deps.t('workbench.favoritesGroup'),
+        icon: 'ph-star',
+        tools: pickTools(favoriteIds),
+      },
+      {
+        key: 'recent',
+        label: deps.t('workbench.recentGroup'),
+        icon: 'ph-clock',
+        tools: pickTools(recentIds),
+      },
+    ].filter((group) => group.tools.length > 0);
+
+    pinnedHasItems = groups.length > 0;
+    railPinned.hidden = !pinnedHasItems || Boolean(searchInput?.value.trim());
+    groups.forEach((group) => {
+      const section = document.createElement('div');
+      section.className = 'rail-pinned-group';
+      section.dataset.pinnedGroup = group.key;
+
+      const header = document.createElement('div');
+      header.className = 'rail-pinned-header';
+      const headerIcon = document.createElement('i');
+      headerIcon.className = `ph ${group.icon}`;
+      headerIcon.setAttribute('aria-hidden', 'true');
+      const title = document.createElement('span');
+      title.className = 'rail-pinned-title';
+      title.textContent = group.label;
+      header.append(headerIcon, title);
+
+      const toolsWrap = document.createElement('div');
+      toolsWrap.className = 'rail-pinned-tools';
+      group.tools.forEach((tool) =>
+        toolsWrap.appendChild(createToolCard(tool))
+      );
+      section.append(header, toolsWrap);
+      railPinned.appendChild(section);
+    });
+  };
+
+  const renderHomeShortcuts = () => {
+    homeShortcuts.textContent = '';
+    const ids = mergeHomeShortcutIds(favoriteIds, recentIds, 8).filter(
+      (id) => toolIndex.has(id) && !deps.isToolDisabled(id)
+    );
+    homeShortcuts.hidden = ids.length === 0;
+    if (ids.length === 0) return;
+
+    const label = document.createElement('span');
+    label.className = 'tuhe-home-shortcuts-label';
+    label.textContent = deps.t('workbench.shortcutsRowLabel');
+
+    const list = document.createElement('div');
+    list.className = 'tuhe-home-shortcuts-list';
+    ids.forEach((id) => {
+      const tool = toolIndex.get(id)!;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'tuhe-home-shortcut-chip';
+      chip.dataset.shortcutTool = id;
+      if (tool.icon.startsWith('ph-')) {
+        const icon = document.createElement('i');
+        icon.className = `ph ${tool.icon}`;
+        icon.setAttribute('aria-hidden', 'true');
+        chip.appendChild(icon);
+      }
+      const text = document.createElement('span');
+      text.textContent = translateToolName(tool);
+      chip.appendChild(text);
+      chip.addEventListener('click', () => openTab(id));
+      list.appendChild(chip);
+    });
+    homeShortcuts.append(label, list);
+  };
+
+  renderPreferenceViews = () => {
+    renderPinnedGroups();
+    renderHomeShortcuts();
+    syncAllFavoriteButtons();
+    refreshIcons();
+  };
+
   const homeSearch = document.getElementById(
     'home-tool-search'
   ) as HTMLInputElement | null;
@@ -1140,7 +1385,6 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
   const homeSearchKbd =
     homeSearchWrap?.querySelector<HTMLElement>('.tuhe-search-kbd');
   const homeSearchClear = document.getElementById('home-search-clear');
-  const homeQuickGrid = home.querySelector<HTMLElement>('.tuhe-quick-grid');
   const isMacPlatform = navigator.userAgent.toUpperCase().includes('MAC');
 
   if (homeSearchKbd) {
@@ -1526,6 +1770,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
   /* ---------- 初始化 ---------- */
 
   renderRail();
+  renderPreferenceViews();
   updateChrome();
 
   /* URL 深链：?tool=<slug> 自动以标签页打开对应工具。

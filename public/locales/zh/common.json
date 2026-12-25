@@ -640,6 +640,11 @@
     "clearSearch": "清空搜索",
     "searchResultsAria": "工具搜索结果",
     "searchNoResults": "没有找到相关工具，试试「合并」「图片」或英文名称",
+    "favoritesGroup": "收藏",
+    "recentGroup": "最近使用",
+    "favoriteTool": "收藏「{{name}}」",
+    "unfavoriteTool": "取消收藏「{{name}}」",
+    "shortcutsRowLabel": "快捷直达",
     "tabBusyHint": "包含未完成任务或正在处理"
   },
   "theme": {

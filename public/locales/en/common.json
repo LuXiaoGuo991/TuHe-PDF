@@ -640,6 +640,11 @@
     "clearSearch": "Clear search",
     "searchResultsAria": "Tool search results",
     "searchNoResults": "No matching tools — try “merge”, “image”, or a tool name in another language",
+    "favoritesGroup": "Favorites",
+    "recentGroup": "Recent",
+    "favoriteTool": "Add {{name}} to favorites",
+    "unfavoriteTool": "Remove {{name}} from favorites",
+    "shortcutsRowLabel": "Quick access",
     "tabBusyHint": "Unfinished task or processing in progress"
   },
   "theme": {
