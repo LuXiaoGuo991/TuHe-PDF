@@ -2538,16 +2538,109 @@ body.tuhe-ambient > footer {
 }
 
 .wb-tab.wb-tab-active {
-  background: var(--glass-bg-strong);
+  background: var(--color-surface-raised);
   color: var(--color-text-primary);
   border-color: color-mix(
     in srgb,
-    var(--color-action) 42%,
-    var(--glass-border)
+    var(--color-action) 28%,
+    var(--color-border-subtle)
   );
+  transform: translateY(-1px);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
-    inset 0 -2px 0 var(--color-action);
+    var(--shadow-card);
+}
+
+.wb-tab.wb-tab-dragging {
+  opacity: 0.45;
+}
+
+.wb-tab.wb-tab-drop-before::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: -4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-action);
+  pointer-events: none;
+}
+
+.wb-tab-overflow-btn {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 9px;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.wb-tab-overflow-btn:hover,
+.wb-tab-overflow-btn[aria-expanded='true'] {
+  color: var(--color-text-primary);
+  background: var(--color-surface-raised);
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 35%,
+    var(--color-border)
+  );
+}
+
+.wb-tab-overflow-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.wb-tab-menu {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  min-width: 172px;
+  padding: 5px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.wb-tab-menu[hidden] {
+  display: none;
+}
+
+.wb-tab-menu-item {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  background: transparent;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-tab-menu-item:hover:not(:disabled),
+.wb-tab-menu-item:focus-visible {
+  background: var(--color-surface-raised);
+  outline: none;
+}
+
+.wb-tab-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .wb-tab-icon-wrap {

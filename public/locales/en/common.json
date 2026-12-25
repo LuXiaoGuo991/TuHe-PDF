@@ -645,6 +645,11 @@
     "favoriteTool": "Add {{name}} to favorites",
     "unfavoriteTool": "Remove {{name}} from favorites",
     "shortcutsRowLabel": "Quick access",
+    "closeCurrentTab": "Close Current",
+    "closeOtherTabs": "Close Others",
+    "closeTabsToRight": "Close to the Right",
+    "closeAllTabs": "Close All",
+    "tabMenuAria": "Tab actions menu",
     "tabBusyHint": "Unfinished task or processing in progress"
   },
   "theme": {

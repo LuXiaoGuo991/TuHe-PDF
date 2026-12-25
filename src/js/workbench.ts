@@ -15,6 +15,11 @@ import {
   type ToolSearchEntry,
 } from './workbench-tool-search.js';
 import {
+  getTabActionTargets,
+  reorderTabIds,
+  type TabCloseMode,
+} from './workbench-tab-ops.js';
+import {
   addRecentToolId,
   FAVORITE_TOOLS_KEY,
   loadToolIds,
@@ -954,6 +959,261 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     destroyTab(id);
   };
 
+  const currentTabIds = () => Array.from(tabs.keys());
+  let draggedTabId: string | null = null;
+  let suppressTabClickUntil = 0;
+
+  const tabMenu = document.createElement('div');
+  tabMenu.id = 'wb-tab-context-menu';
+  tabMenu.className = 'wb-tab-menu';
+  tabMenu.setAttribute('role', 'menu');
+  tabMenu.setAttribute('aria-label', deps.t('workbench.tabMenuAria'));
+  tabMenu.hidden = true;
+
+  const menuItems = new Map<TabCloseMode, HTMLButtonElement>();
+  (
+    [
+      { mode: 'current', labelKey: 'workbench.closeCurrentTab' },
+      { mode: 'others', labelKey: 'workbench.closeOtherTabs' },
+      { mode: 'right', labelKey: 'workbench.closeTabsToRight' },
+      { mode: 'all', labelKey: 'workbench.closeAllTabs' },
+    ] as Array<{ mode: TabCloseMode; labelKey: string }>
+  ).forEach(({ mode, labelKey }) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'wb-tab-menu-item';
+    item.dataset.menuAction = mode;
+    item.setAttribute('role', 'menuitem');
+    item.textContent = deps.t(labelKey);
+    item.addEventListener('click', () => {
+      if (tabMenuTargetId) void closeTabsByMode(mode, tabMenuTargetId);
+    });
+    menuItems.set(mode, item);
+    tabMenu.appendChild(item);
+  });
+  document.body.appendChild(tabMenu);
+
+  const tabOverflowBtn = document.createElement('button');
+  tabOverflowBtn.type = 'button';
+  tabOverflowBtn.className = 'wb-tab-overflow-btn';
+  tabOverflowBtn.setAttribute('aria-label', deps.t('workbench.tabMenuAria'));
+  tabOverflowBtn.title = deps.t('workbench.tabMenuAria');
+  tabOverflowBtn.setAttribute('aria-haspopup', 'menu');
+  tabOverflowBtn.setAttribute('aria-expanded', 'false');
+  tabOverflowBtn.setAttribute('aria-controls', tabMenu.id);
+  const overflowIcon = document.createElement('i');
+  overflowIcon.className = 'ph ph-dots-three';
+  overflowIcon.setAttribute('aria-hidden', 'true');
+  tabOverflowBtn.appendChild(overflowIcon);
+  tabBar.appendChild(tabOverflowBtn);
+
+  let tabMenuTargetId: string | null = null;
+  let batchCloseInProgress = false;
+
+  const focusMenuItemAt = (index: number) => {
+    const enabled = Array.from(menuItems.values()).filter(
+      (item) => !item.disabled
+    );
+    if (enabled.length === 0) return;
+    enabled[(index + enabled.length) % enabled.length]?.focus();
+  };
+
+  const closeTabMenu = (restoreFocus = false) => {
+    if (tabMenu.hidden) return;
+    tabMenu.hidden = true;
+    tabOverflowBtn.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) {
+      const focusId = tabMenuTargetId || activeTabId;
+      tabs.get(focusId || '')?.tabEl.focus({ preventScroll: true });
+    }
+  };
+
+  const openTabMenu = (
+    targetId: string,
+    clientX: number,
+    clientY: number,
+    focusFirst = true
+  ) => {
+    if (!tabs.has(targetId)) return;
+    tabMenuTargetId = targetId;
+    const ids = currentTabIds();
+    const targetIndex = ids.indexOf(targetId);
+    menuItems.get('others')!.disabled = ids.length <= 1;
+    menuItems.get('right')!.disabled = targetIndex >= ids.length - 1;
+    tabMenu.hidden = false;
+    tabOverflowBtn.setAttribute('aria-expanded', 'true');
+    const width = tabMenu.offsetWidth || 172;
+    const height = tabMenu.offsetHeight || 160;
+    const viewportW = window.innerWidth || 1024;
+    const viewportH = window.innerHeight || 768;
+    tabMenu.style.left = `${Math.max(8, Math.min(clientX, viewportW - width - 8))}px`;
+    tabMenu.style.top = `${Math.max(8, Math.min(clientY, viewportH - height - 8))}px`;
+    if (focusFirst) {
+      const firstEnabled = Array.from(menuItems.values()).find(
+        (item) => !item.disabled
+      );
+      firstEnabled?.focus();
+    }
+  };
+
+  tabOverflowBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (!tabMenu.hidden && tabMenuTargetId === activeTabId) {
+      closeTabMenu(false);
+      return;
+    }
+    const targetId = activeTabId || currentTabIds()[0];
+    if (!targetId) return;
+    const rect = tabOverflowBtn.getBoundingClientRect();
+    openTabMenu(targetId, rect.right, rect.bottom + 4);
+  });
+
+  tabMenu.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const enabled = Array.from(menuItems.values()).filter(
+      (item) => !item.disabled
+    );
+    const current = enabled.indexOf(
+      document.activeElement as HTMLButtonElement
+    );
+    focusMenuItemAt(current + (event.key === 'ArrowDown' ? 1 : -1));
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (tabMenu.hidden) return;
+    const target = event.target as Node | null;
+    if (
+      target &&
+      (tabMenu.contains(target) || tabOverflowBtn.contains(target))
+    ) {
+      return;
+    }
+    closeTabMenu(false);
+  });
+
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (tabMenu.hidden || event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeTabMenu(true);
+    },
+    true
+  );
+
+  window.addEventListener('resize', () => closeTabMenu(false));
+
+  async function closeTabsByMode(mode: TabCloseMode, targetId: string) {
+    closeTabMenu(false);
+    if (batchCloseInProgress) return;
+    batchCloseInProgress = true;
+    try {
+      const targets = getTabActionTargets(currentTabIds(), targetId, mode);
+      for (const id of targets) {
+        if (!tabs.has(id)) continue;
+        await closeTab(id);
+      }
+      if ((mode === 'others' || mode === 'right') && tabs.has(targetId)) {
+        activateTab(targetId);
+      } else if (
+        mode === 'all' &&
+        tabs.size > 0 &&
+        (!activeTabId || !tabs.has(activeTabId))
+      ) {
+        const firstRemaining = currentTabIds()[0];
+        if (firstRemaining) activateTab(firstRemaining);
+      }
+      updateChrome();
+    } finally {
+      batchCloseInProgress = false;
+    }
+  }
+
+  const clearDropIndicators = () => {
+    tabList
+      .querySelectorAll('.wb-tab-drop-before')
+      .forEach((el) => el.classList.remove('wb-tab-drop-before'));
+  };
+
+  const getOtherTabElements = (sourceId: string) =>
+    Array.from(tabList.querySelectorAll<HTMLElement>('.wb-tab')).filter(
+      (el) => el.dataset.tabId !== sourceId && !el.classList.contains('closing')
+    );
+
+  const computeDropIndex = (sourceId: string, clientX: number) => {
+    const others = getOtherTabElements(sourceId);
+    for (let i = 0; i < others.length; i += 1) {
+      const rect = others[i].getBoundingClientRect();
+      if (clientX < rect.left + rect.width / 2) return i;
+    }
+    return others.length;
+  };
+
+  const applyTabReorder = (sourceId: string, targetIndex: number) => {
+    const before = currentTabIds();
+    const next = reorderTabIds(before, sourceId, targetIndex);
+    if (next.every((id, index) => id === before[index])) return;
+    const orderedEntries = next
+      .map((id) => tabs.get(id))
+      .filter((entry): entry is TabEntry => Boolean(entry));
+    tabs.clear();
+    orderedEntries.forEach((entry) => tabs.set(entry.id, entry));
+    orderedEntries.forEach((entry) => tabList.appendChild(entry.tabEl));
+    updateTabOverflow();
+  };
+
+  tabList.addEventListener('dragstart', (event) => {
+    const tabEl = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      '.wb-tab'
+    );
+    const sourceId = tabEl?.dataset.tabId;
+    if (!tabEl || !sourceId || tabEl.classList.contains('closing')) {
+      event.preventDefault();
+      return;
+    }
+    closeTabMenu(false);
+    draggedTabId = sourceId;
+    tabEl.classList.add('wb-tab-dragging');
+    event.dataTransfer?.setData('text/plain', sourceId);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  });
+
+  tabList.addEventListener('dragover', (event) => {
+    if (!draggedTabId) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    clearDropIndicators();
+    const insertIndex = computeDropIndex(draggedTabId, event.clientX);
+    getOtherTabElements(draggedTabId)[insertIndex]?.classList.add(
+      'wb-tab-drop-before'
+    );
+  });
+
+  tabList.addEventListener('drop', (event) => {
+    if (!draggedTabId) return;
+    event.preventDefault();
+    const sourceId = draggedTabId;
+    const insertIndex = computeDropIndex(sourceId, event.clientX);
+    applyTabReorder(sourceId, insertIndex);
+    suppressTabClickUntil = performance.now() + 200;
+    draggedTabId = null;
+    clearDropIndicators();
+    tabList
+      .querySelectorAll('.wb-tab-dragging')
+      .forEach((el) => el.classList.remove('wb-tab-dragging'));
+  });
+
+  tabList.addEventListener('dragend', () => {
+    draggedTabId = null;
+    suppressTabClickUntil = performance.now() + 200;
+    clearDropIndicators();
+    tabList
+      .querySelectorAll('.wb-tab-dragging')
+      .forEach((el) => el.classList.remove('wb-tab-dragging'));
+  });
+
   interface PageEntry {
     id: string;
     title: string;
@@ -984,6 +1244,8 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     const tabEl = document.createElement('div');
     tabEl.className = 'wb-tab';
     tabEl.id = tabDomId;
+    tabEl.dataset.tabId = id;
+    tabEl.draggable = true;
     if (replaceTabId) tabEl.classList.add('wb-tab-replace');
     tabEl.setAttribute('role', 'tab');
     tabEl.setAttribute('aria-selected', 'false');
@@ -1033,7 +1295,14 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     });
 
     tabEl.append(iconWrap, tabTitle, closeBtn);
-    tabEl.addEventListener('click', () => activateTab(id));
+    tabEl.addEventListener('click', () => {
+      if (performance.now() < suppressTabClickUntil) return;
+      activateTab(id);
+    });
+    tabEl.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      openTabMenu(id, event.clientX, event.clientY);
+    });
     tabEl.addEventListener('auxclick', (event) => {
       if (event.button !== 1) return;
       event.preventDefault();
