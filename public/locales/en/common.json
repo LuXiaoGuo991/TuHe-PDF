@@ -101,7 +101,10 @@
       "webpImages": "WebP Images"
     },
     "singleFileHint": "A single file",
-    "releaseToDrop": "Release to add files"
+    "releaseToDrop": "Release to add files",
+    "removeFile": "Remove file",
+    "reorderFile": "Reorder file (arrow keys or drag)",
+    "multiFileListHint": "Drop or add more files to append; use a row icon to remove one item, or the buttons above to clear."
   },
   "howItWorks": {
     "title": "How It Works",

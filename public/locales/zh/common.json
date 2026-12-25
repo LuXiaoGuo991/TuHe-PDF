@@ -101,7 +101,10 @@
       "webpImages": "WebP 图片"
     },
     "singleFileHint": "单个文件",
-    "releaseToDrop": "松开即可添加文件"
+    "releaseToDrop": "松开即可添加文件",
+    "removeFile": "移除文件",
+    "reorderFile": "调整文件顺序（上下方向键或拖拽）",
+    "multiFileListHint": "可继续拖放或添加文件补充列表；点行尾图标移除单项，或用上方按钮清空。"
   },
   "howItWorks": {
     "title": "使用方法",

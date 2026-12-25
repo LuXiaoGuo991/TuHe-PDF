@@ -156,7 +156,13 @@ export const showAlert = (
 ) => {
   if (dom.alertTitle) dom.alertTitle.textContent = title;
   if (dom.alertMessage) dom.alertMessage.textContent = message;
-  if (dom.alertModal) dom.alertModal.classList.remove('hidden');
+  if (dom.alertModal) {
+    dom.alertModal.setAttribute(
+      'data-alert-type',
+      type === 'success' || type === 'warning' ? type : 'error'
+    );
+    dom.alertModal.classList.remove('hidden');
+  }
 
   if (dom.alertOkBtn) {
     const newOkBtn = dom.alertOkBtn.cloneNode(true) as HTMLElement;

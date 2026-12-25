@@ -582,7 +582,31 @@ export async function refreshMergeUI() {
     const dragHandle = document.createElement('div');
     dragHandle.className =
       'drag-handle cursor-move ui-text-secondary ui-hover-text-primary p-1 rounded transition-colors';
-    dragHandle.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg>`; // Safe: static content
+    dragHandle.setAttribute('role', 'button');
+    dragHandle.tabIndex = 0;
+    const reorderLabel = translate(
+      'upload.reorderFile',
+      'Reorder file (arrow keys or drag)'
+    );
+    dragHandle.setAttribute('aria-label', reorderLabel);
+    dragHandle.title = reorderLabel;
+    dragHandle.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg>`; // Safe: static content
+    dragHandle.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      const currentItem = dragHandle.closest('li');
+      if (!currentItem) return;
+      const sibling =
+        event.key === 'ArrowUp'
+          ? currentItem.previousElementSibling
+          : currentItem.nextElementSibling;
+      if (!sibling) return;
+      event.preventDefault();
+      if (event.key === 'ArrowUp') {
+        sibling.before(currentItem);
+      } else {
+        sibling.after(currentItem);
+      }
+    });
 
     const meta = document.createElement('p');
     meta.className = 'merge-file-meta';
@@ -621,10 +645,12 @@ export async function refreshMergeUI() {
     inputWrapper.append(label, input);
 
     const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
     deleteBtn.className =
       'ui-button-ghost ui-button-ghost--danger p-2 flex-shrink-0';
     deleteBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
     deleteBtn.title = translate('tools:mergePdf.removeFile', 'Remove file');
+    deleteBtn.setAttribute('aria-label', deleteBtn.title);
     deleteBtn.onclick = (e) => {
       e.stopPropagation();
       state.files = state.files.filter((_, i) => i !== index);

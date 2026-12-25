@@ -19,6 +19,7 @@ import {
   reorderTabIds,
   type TabCloseMode,
 } from './workbench-tab-ops.js';
+import { resolveWorkbenchToolLink } from './workbench-links.js';
 import {
   addRecentToolId,
   FAVORITE_TOOLS_KEY,
@@ -662,6 +663,30 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
               { type: 'tuhe:show-home' },
               window.location.origin
             );
+            return;
+          }
+          if (
+            e.button !== 0 ||
+            e.metaKey ||
+            e.ctrlKey ||
+            e.shiftKey ||
+            e.altKey ||
+            anchor.target === '_blank'
+          ) {
+            return;
+          }
+          const baseHref = doc.location.href.startsWith('about:')
+            ? window.location.href
+            : doc.location.href;
+          const linkedToolId = resolveWorkbenchToolLink(
+            anchor.getAttribute('href') || anchor.href,
+            baseHref,
+            window.location.origin,
+            new Set(toolIndex.keys())
+          );
+          if (linkedToolId && !deps.isToolDisabled(linkedToolId)) {
+            e.preventDefault();
+            openTab(linkedToolId);
           }
         } catch {
           /* 无法解析的链接放行 */

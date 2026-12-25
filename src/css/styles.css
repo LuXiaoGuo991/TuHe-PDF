@@ -5640,3 +5640,220 @@ body.phase2-tool-page section a.ui-bg-surface:has(h3):focus-visible {
     transform: none;
   }
 }
+
+/* ---- 高频工具主流程纸感反馈（共享层，不改 PDF 处理逻辑） ---- */
+body.phase2-tool-page .ui-drop-zone {
+  border-color: var(--color-border);
+  background-color: color-mix(
+    in srgb,
+    var(--color-surface-sunken) 64%,
+    var(--color-canvas)
+  );
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+body.phase2-tool-page .ui-drop-zone:hover,
+body.phase2-tool-page .ui-drop-zone.ui-bg-raised:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 42%,
+    var(--color-border)
+  );
+  background-color: color-mix(
+    in srgb,
+    var(--color-action) 4%,
+    var(--color-surface)
+  );
+  box-shadow: var(--shadow-card);
+}
+
+body.ui-file-drag-active .ui-drop-zone,
+body.phase2-tool-page .ui-drop-zone.is-dragging,
+body.phase2-tool-page .ui-drop-zone.ui-border-action,
+body.phase2-tool-page .ui-drop-zone.ui-bg-raised.is-dragging {
+  border-style: dashed;
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 58%,
+    var(--color-border)
+  );
+  background-color: color-mix(
+    in srgb,
+    var(--color-action) 7%,
+    var(--color-surface)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-action) 18%, transparent);
+}
+
+body.phase2-tool-page
+  .ui-drop-zone.is-dragging[data-drop-label]:not([data-drop-label=''])::after {
+  background: var(--color-surface);
+  color: var(--color-action-hover);
+  border: 1px solid
+    color-mix(in srgb, var(--color-action) 32%, var(--color-border-subtle));
+  box-shadow: var(--shadow-card);
+}
+
+body.phase2-tool-page #file-display-area,
+body.phase2-tool-page #file-list {
+  max-width: 100%;
+}
+
+body.phase2-tool-page #file-display-area > :is(div, li),
+body.phase2-tool-page .ui-file-row,
+body.phase2-tool-page #file-list > li.merge-file-item {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+body.phase2-tool-page #file-display-area > div:hover,
+body.phase2-tool-page #file-list > li.merge-file-item:hover {
+  background-color: var(--color-surface-raised);
+  border-color: color-mix(
+    in srgb,
+    var(--color-action) 28%,
+    var(--color-border-subtle)
+  );
+}
+
+body.phase2-tool-page #file-display-area > div > :first-child {
+  min-width: 0;
+}
+
+body.phase2-tool-page .merge-file-item .drag-handle {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.75rem;
+  min-width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-sunken);
+  cursor: grab;
+  touch-action: none;
+}
+
+body.phase2-tool-page .merge-file-item .drag-handle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+body.phase2-tool-page .merge-file-options > .flex-1 {
+  min-width: 0;
+}
+
+body.phase2-tool-page .ui-file-list-hint {
+  flex: 0 0 100%;
+  margin: 0.125rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+body.phase2-tool-page #merge-result.merge-result {
+  background: var(--color-surface);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--color-status-success-text) 34%,
+      var(--color-border-subtle)
+    );
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+body.phase2-tool-page #merge-result h2,
+body.phase2-tool-page #ocr-results h3 {
+  color: var(--color-status-success-text);
+}
+
+body.phase2-tool-page #ocr-results {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+body.phase2-tool-page #ocr-text-output {
+  background-color: var(--color-canvas);
+  border-color: var(--color-border-subtle);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+}
+
+body.phase2-tool-page #alert-modal > div {
+  max-width: min(26rem, calc(100vw - 2rem));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-panel);
+}
+
+body.phase2-tool-page #alert-modal #alert-title {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+body.phase2-tool-page #alert-modal #alert-message {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+body.phase2-tool-page #alert-modal[data-alert-type='success'] > div {
+  border-top: 3px solid var(--color-status-success-text);
+}
+
+body.phase2-tool-page #alert-modal[data-alert-type='success'] #alert-title {
+  color: var(--color-status-success-text);
+}
+
+body.phase2-tool-page #alert-modal[data-alert-type='error'] > div,
+body.phase2-tool-page #alert-modal:not([data-alert-type]) > div {
+  border-top: 3px solid var(--color-status-danger-text);
+}
+
+body.phase2-tool-page #alert-modal[data-alert-type='error'] #alert-title,
+body.phase2-tool-page #alert-modal:not([data-alert-type]) #alert-title {
+  color: var(--color-status-danger-text);
+}
+
+body.phase2-tool-page #alert-modal #alert-ok {
+  min-height: 44px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  body.phase2-tool-page #file-display-area button,
+  body.phase2-tool-page #file-list button,
+  body.phase2-tool-page #file-list .drag-handle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  body.phase2-tool-page #file-list .drag-handle {
+    width: 44px;
+    height: 44px;
+  }
+
+  body.phase2-tool-page #file-list input.ui-input,
+  body.phase2-tool-page #file-display-area input.ui-input:not([type='file']) {
+    min-height: 44px;
+  }
+
+  body.phase2-tool-page #file-controls > button,
+  body.phase2-tool-page #ocr-results button,
+  body.phase2-tool-page #download-result-btn {
+    min-height: 44px;
+  }
+
+  body.phase2-tool-page #copy-text-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+}

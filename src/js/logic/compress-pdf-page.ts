@@ -250,8 +250,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const updateUI = async () => {
     if (!compressOptions) return;
+    const fileControls = document.getElementById('file-controls');
 
     if (state.files.length > 0) {
+      fileControls?.classList.remove('hidden');
       const fileDisplayArea = document.getElementById('file-display-area');
       if (fileDisplayArea) {
         fileDisplayArea.innerHTML = '';
@@ -293,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       compressOptions.classList.remove('hidden');
     } else {
+      fileControls?.classList.add('hidden');
       compressOptions.classList.add('hidden');
       // Clear file display area
       const fileDisplayArea = document.getElementById('file-display-area');

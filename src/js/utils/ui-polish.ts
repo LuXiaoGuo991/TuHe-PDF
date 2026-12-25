@@ -508,6 +508,37 @@ export const initUiPolish = (): void => {
     });
   });
 
+  /* ---------- 文件列表行内图标按钮无障碍标签 ---------- */
+
+  const labelFileListIconButtons = () => {
+    const label = translateOr('upload.removeFile', 'Remove file');
+    document
+      .querySelectorAll<HTMLElement>('#file-display-area, #file-list')
+      .forEach((container) => {
+        container
+          .querySelectorAll<HTMLButtonElement>('button')
+          .forEach((button) => {
+            if (
+              button.textContent?.trim() ||
+              button.getAttribute('aria-label')
+            ) {
+              return;
+            }
+            button.setAttribute('aria-label', label);
+            if (!button.title) button.title = label;
+          });
+      });
+  };
+  labelFileListIconButtons();
+  if (typeof MutationObserver !== 'undefined') {
+    const listObserver = new MutationObserver(() => labelFileListIconButtons());
+    document
+      .querySelectorAll<HTMLElement>('#file-display-area, #file-list')
+      .forEach((container) =>
+        listObserver.observe(container, { childList: true, subtree: true })
+      );
+  }
+
   /* ---------- Markdown 编辑器纸张模式与站点主题协调 ---------- */
 
   const editor = document.querySelector<HTMLElement>('.md-editor');
