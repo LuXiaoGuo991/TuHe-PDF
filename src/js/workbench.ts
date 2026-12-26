@@ -1328,6 +1328,9 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       event.preventDefault();
       openTabMenu(id, event.clientX, event.clientY);
     });
+    tabEl.addEventListener('mousedown', (event) => {
+      if (event.button === 1) event.preventDefault();
+    });
     tabEl.addEventListener('auxclick', (event) => {
       if (event.button !== 1) return;
       event.preventDefault();
@@ -1669,6 +1672,7 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     renderPinnedGroups();
     renderHomeShortcuts();
     syncAllFavoriteButtons();
+    highlightActiveCard(activeTabId);
     refreshIcons();
   };
 
@@ -1841,20 +1845,21 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
       return '';
     }
   })();
-  const currentLang = (
-    storedLang ||
-    document.documentElement.lang ||
-    'zh'
-  ).toLowerCase();
+  const documentLang = (document.documentElement.lang || '').toLowerCase();
+  const currentLang =
+    documentLang.startsWith('en') || documentLang.startsWith('zh')
+      ? documentLang
+      : (storedLang || documentLang || 'zh').toLowerCase();
   const otherLang = currentLang.startsWith('en') ? 'zh' : 'en';
   let otherLocaleLoaded = false;
   let otherLocalePromise: Promise<void> | null = null;
 
   const ensureOtherLocaleTerms = () => {
     if (otherLocaleLoaded || otherLocalePromise) return;
-    otherLocalePromise = fetch(
-      `${import.meta.env.BASE_URL}locales/${otherLang}/tools.json`
-    )
+    otherLocalePromise = Promise.resolve()
+      .then(() =>
+        fetch(`${import.meta.env.BASE_URL}locales/${otherLang}/tools.json`)
+      )
       .then((response) => {
         if (!response.ok) throw new Error('Locale request failed');
         return response.json() as Promise<Record<string, unknown>>;
@@ -1889,10 +1894,15 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
         otherLocaleLoaded = true;
       })
       .catch(() => {
-        otherLocaleLoaded = true;
+        otherLocaleLoaded = false;
       })
       .finally(() => {
-        if (homeSearch?.value.trim() && !homeSearchResults.hidden) {
+        otherLocalePromise = null;
+        if (
+          otherLocaleLoaded &&
+          homeSearch?.value.trim() &&
+          !homeSearchResults.hidden
+        ) {
           renderHomeSearchResults();
         }
       });
@@ -1910,7 +1920,10 @@ export const initWorkbench = (deps: WorkbenchDeps): void => {
     if (homeSearch.value.trim()) ensureOtherLocaleTerms();
   });
   homeSearch?.addEventListener('focus', () => {
-    if (homeSearch.value.trim()) renderHomeSearchResults();
+    if (homeSearch.value.trim()) {
+      renderHomeSearchResults();
+      ensureOtherLocaleTerms();
+    }
   });
   homeSearch?.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

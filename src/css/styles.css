@@ -5813,6 +5813,14 @@ body.phase2-tool-page #alert-modal[data-alert-type='success'] #alert-title {
   color: var(--color-status-success-text);
 }
 
+body.phase2-tool-page #alert-modal[data-alert-type='warning'] > div {
+  border-top: 3px solid var(--color-status-warning-text);
+}
+
+body.phase2-tool-page #alert-modal[data-alert-type='warning'] #alert-title {
+  color: var(--color-status-warning-text);
+}
+
 body.phase2-tool-page #alert-modal[data-alert-type='error'] > div,
 body.phase2-tool-page #alert-modal:not([data-alert-type]) > div {
   border-top: 3px solid var(--color-status-danger-text);

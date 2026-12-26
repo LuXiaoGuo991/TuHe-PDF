@@ -141,6 +141,54 @@ describe('workbench tab interactions', () => {
     await vi.advanceTimersByTimeAsync(0);
   }
 
+  it('blocks middle-button autoscroll on mousedown and closes on auxclick', async () => {
+    openTool('merge');
+    const middleDown = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+      button: 1,
+    });
+    tabEl('merge').dispatchEvent(middleDown);
+    expect(middleDown.defaultPrevented).toBe(true);
+    expect(domTabIds()).toEqual(['merge']);
+
+    const leftDown = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+    });
+    tabEl('merge').dispatchEvent(leftDown);
+    expect(leftDown.defaultPrevented).toBe(false);
+
+    tabEl('merge').dispatchEvent(
+      new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    expect(domTabIds()).toEqual([]);
+  });
+
+  it('keeps rebuilt pinned cards highlighted for the active tool after favorite toggle', () => {
+    openTool('merge');
+    document
+      .querySelector<HTMLButtonElement>(
+        '.rail-category [data-tool-id="merge"] .rail-fav-btn'
+      )!
+      .click();
+
+    const favPinned = document.querySelector<HTMLElement>(
+      '#rail-pinned .rail-card[data-tool-id="merge"]'
+    );
+    expect(favPinned?.classList.contains('rail-card-active')).toBe(true);
+    expect(favPinned?.getAttribute('aria-current')).toBe('page');
+
+    favPinned?.querySelector<HTMLButtonElement>('.rail-fav-btn')?.click();
+    const recentPinned = document.querySelector<HTMLElement>(
+      '#rail-pinned .rail-card[data-tool-id="merge"]'
+    );
+    expect(recentPinned?.classList.contains('rail-card-active')).toBe(true);
+    expect(recentPinned?.getAttribute('aria-current')).toBe('page');
+  });
+
   it('closes a tab with middle-button auxclick', async () => {
     await openAllFour();
     expect(domTabIds()).toHaveLength(4);
