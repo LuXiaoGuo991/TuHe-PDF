@@ -7,7 +7,7 @@ ARG BASE_URL=
 #   --build-arg NODE_IMAGE=docker.xuanyuan.run/library/node:22-alpine
 #   --build-arg NGINX_IMAGE=docker.xuanyuan.run/nginxinc/nginx-unprivileged:alpine-slim
 #   --build-arg NPM_REGISTRY=https://registry.npmmirror.com
-ARG NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine
+ARG NODE_IMAGE=docker.io/library/node:22-alpine
 ARG NGINX_IMAGE=quay.io/nginx/nginx-unprivileged:alpine-slim
 ARG NPM_REGISTRY=
 
